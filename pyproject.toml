@@ -13,3 +13,6 @@ dependencies = ["asciiunits==0.1.0", "unitsdb-locale==0.1.4"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+unitsml = ["_identifiers.json"]
