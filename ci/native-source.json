@@ -30,14 +30,18 @@
       }
     },
     "library_stem": "unitsml_rs",
-    "binary_policy": "CI builds the pinned clean source with scripts/build-native-receipt.py; build-wheel.py --build-receipt validates commit, Cargo.lock, platform, metadata and the actual library hash. Without a receipt the fixed library_sha256 pin is enforced."
+    "binary_policy": "CI builds the pinned clean source with scripts/build-native-receipt.py; build-wheel.py --build-receipt validates commit, Cargo.lock, platform, metadata and the actual library hash. Without a receipt the fixed library_sha256 pin is enforced.",
+    "runtime_wheels": [
+      "unitsdb-locale==0.1.4"
+    ]
   },
   "data": null,
   "tests": [
     "tests/test_installed.py",
     "tests/test_register_scope.py",
     "tests/test_dependency_pins.py",
-    "tests/test_point_difference.py"
+    "tests/test_point_difference.py",
+    "tests/test_localization.py"
   ],
   "python_runtime": {
     "repository": "parsanol/parsanol-python",

@@ -24,3 +24,12 @@ native code and detail. AsciiUnits refusals preserve their byte offsets.
 
 Install the matching AsciiUnits and UnitsML host wheels together. The
 UnitsML wheel verifies its native payload digest on load.
+
+## Localized rendering
+
+`unitsml.localization` adapts UnitsML terms and expressions to the
+[`unitsdb-locale`](https://github.com/unitsml/unitsdb-locale) model and renders
+localized forms from its conformance corpus. Terms use UnitsDB identities
+only; both UnitsML (`u:meter`) and UnitsDB (`NISTu1`) identifiers resolve to
+the UnitsML identity (`u:meter`, `p:kilo`). Pass a corpus with
+`Localization.from_path(...)` or `UNITSDB_LOCALE_CORPUS`.
