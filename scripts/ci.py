@@ -81,16 +81,20 @@ def build_sibling_wheels():
     """Runtime Python dependencies that are themselves native packages (unitsml needs asciiunits)
     are built here from their public pinned repository with that repository's own scripts/ci.py,
     and shipped to the installed-wheel jobs as staged wheels (the install uses --no-index)."""
+    extra = STAGING / "extra"
     for name, dep in (NATIVE.get("deps") or {}).items():
         if not dep.get("build_wheel"):
             continue
         source = checkout(dep, name)
         run([sys.executable, source / "scripts/ci.py", "build-native"], f"{name}-build-native", cwd=source)
         run([sys.executable, source / "scripts/ci.py", "install-wheel"], f"{name}-install-wheel", cwd=source)
-        extra = STAGING / "extra"
         extra.mkdir(parents=True, exist_ok=True)
         for wheel in sorted((source / "dist").glob("*.whl")):
             shutil.copy2(wheel, extra / wheel.name)
+    for requirement in NATIVE.get("runtime_wheels", []):
+        extra.mkdir(parents=True, exist_ok=True)
+        run([sys.executable, "-m", "pip", "download", "--quiet", "--no-deps",
+             "--only-binary=:all:", requirement, "-d", extra], f"download-{requirement}")
 
 
 def build_native():
