@@ -36,23 +36,23 @@ jobs:
       matrix:
         include:
           # Linux GNU: manylinux2014 (glibc 2.17).
-          - { os: ubuntu-22.04, target: x86_64-unknown-linux-gnu, manylinux: '2014', compatibility: manylinux2014, dist: manylinux-x86_64, python_arch: host }
-          - { os: ubuntu-22.04, target: i686-unknown-linux-gnu, manylinux: '2014', compatibility: manylinux2014, dist: manylinux-i686, python_arch: host }
-          - { os: ubuntu-22.04, target: aarch64-unknown-linux-gnu, manylinux: '2014', compatibility: manylinux2014, dist: manylinux-aarch64, python_arch: host }
-          - { os: ubuntu-22.04, target: armv7-unknown-linux-gnueabihf, manylinux: '2014', compatibility: manylinux2014, dist: manylinux-armv7l, python_arch: host }
-          - { os: ubuntu-22.04, target: powerpc64le-unknown-linux-gnu, manylinux: '2014', compatibility: manylinux2014, dist: manylinux-ppc64le, python_arch: host }
-          - { os: ubuntu-22.04, target: s390x-unknown-linux-gnu, manylinux: '2014', compatibility: manylinux2014, dist: manylinux-s390x, python_arch: host }
+          - { os: ubuntu-22.04, target: x86_64-unknown-linux-gnu, manylinux: '2014', dist: manylinux-x86_64, python_arch: host }
+          - { os: ubuntu-22.04, target: i686-unknown-linux-gnu, manylinux: '2014', dist: manylinux-i686, python_arch: host }
+          - { os: ubuntu-22.04, target: aarch64-unknown-linux-gnu, manylinux: '2014', dist: manylinux-aarch64, python_arch: host }
+          - { os: ubuntu-22.04, target: armv7-unknown-linux-gnueabihf, manylinux: '2014', dist: manylinux-armv7l, python_arch: host }
+          - { os: ubuntu-22.04, target: powerpc64le-unknown-linux-gnu, manylinux: '2014', dist: manylinux-ppc64le, python_arch: host }
+          - { os: ubuntu-22.04, target: s390x-unknown-linux-gnu, manylinux: '2014', dist: manylinux-s390x, python_arch: host }
           # Linux musl: musllinux_1_2.
-          - { os: ubuntu-22.04, target: x86_64-unknown-linux-musl, manylinux: musllinux_1_2, compatibility: musllinux_1_2, dist: musllinux-x86_64, python_arch: host }
-          - { os: ubuntu-22.04, target: i686-unknown-linux-musl, manylinux: musllinux_1_2, compatibility: musllinux_1_2, dist: musllinux-i686, python_arch: host }
-          - { os: ubuntu-22.04, target: aarch64-unknown-linux-musl, manylinux: musllinux_1_2, compatibility: musllinux_1_2, dist: musllinux-aarch64, python_arch: host }
-          - { os: ubuntu-22.04, target: armv7-unknown-linux-musleabihf, manylinux: musllinux_1_2, compatibility: musllinux_1_2, dist: musllinux-armv7l, python_arch: host }
+          - { os: ubuntu-22.04, target: x86_64-unknown-linux-musl, manylinux: musllinux_1_2, dist: musllinux-x86_64, python_arch: host }
+          - { os: ubuntu-22.04, target: i686-unknown-linux-musl, manylinux: musllinux_1_2, dist: musllinux-i686, python_arch: host }
+          - { os: ubuntu-22.04, target: aarch64-unknown-linux-musl, manylinux: musllinux_1_2, dist: musllinux-aarch64, python_arch: host }
+          - { os: ubuntu-22.04, target: armv7-unknown-linux-musleabihf, manylinux: musllinux_1_2, dist: musllinux-armv7l, python_arch: host }
           # macOS universal2 (x86_64 + arm64 in one wheel).
-          - { os: macos-15, target: universal2-apple-darwin, compatibility: pypi, dist: macos-universal, python_arch: host }
+          - { os: macos-15, target: universal2-apple-darwin, dist: macos-universal, python_arch: host }
           # Windows (MSVC).
-          - { os: windows-2022, target: x86_64-pc-windows-msvc, compatibility: pypi, dist: win-amd64, python_arch: x64 }
-          - { os: windows-2022, target: i686-pc-windows-msvc, compatibility: pypi, dist: win-x86, python_arch: x86 }
-          - { os: windows-11-arm, target: aarch64-pc-windows-msvc, compatibility: pypi, dist: win-arm64, python_arch: arm64 }
+          - { os: windows-2022, target: x86_64-pc-windows-msvc, dist: win-amd64, python_arch: x64 }
+          - { os: windows-2022, target: i686-pc-windows-msvc, dist: win-x86, python_arch: x86 }
+          - { os: windows-11-arm, target: aarch64-pc-windows-msvc, dist: win-arm64, python_arch: arm64 }
     steps:
       - uses: actions/checkout@v4
 
@@ -80,14 +80,14 @@ jobs:
         with:
           target: ${{ matrix.target }}
           manylinux: ${{ matrix.manylinux }}
-          args: --release --locked --out dist/asciiunits --manifest-path asciiunits-python/Cargo.toml --compatibility ${{ matrix.compatibility }}
+          args: --release --locked --out dist/asciiunits --manifest-path asciiunits-python/Cargo.toml
 
       - name: Build wheel
         uses: PyO3/maturin-action@v1
         with:
           target: ${{ matrix.target }}
           manylinux: ${{ matrix.manylinux }}
-          args: --release --locked --out dist --compatibility ${{ matrix.compatibility }}
+          args: --release --locked --out dist
 
       - name: Show wheels
         shell: bash
