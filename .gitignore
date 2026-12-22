@@ -1,5 +1,6 @@
 /build/
 /dist/
+/target/
 *.egg-info/
 __pycache__/
 # CI working folders

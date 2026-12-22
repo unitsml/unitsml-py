@@ -1,6 +1,6 @@
 [build-system]
-requires = ["setuptools>=69", "wheel>=0.43"]
-build-backend = "setuptools.build_meta"
+requires = ["maturin>=1.5,<2.0"]
+build-backend = "maturin"
 
 [project]
 name = "unitsml"
@@ -11,8 +11,8 @@ license = {file = "LICENSE.md"}
 readme = "README.md"
 dependencies = ["asciiunits==0.1.0", "unitsdb-locale==0.1.4"]
 
-[tool.setuptools.packages.find]
-where = ["src"]
-
-[tool.setuptools.package-data]
-unitsml = ["_identifiers.json"]
+[tool.maturin]
+module-name = "unitsml._native"
+python-source = "python"
+python-packages = ["unitsml"]
+features = ["pyo3/extension-module"]

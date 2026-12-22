@@ -4,7 +4,7 @@
 operands. The structural request accepts a producer model or terms
 containing unit identifiers, optional prefixes and exact powers. For an
 `expression` operand, the installed AsciiUnits package supplies that same
-structural model. Both packages use their native libraries.
+structural model. Both packages use their native PyO3 extensions.
 
 ```python
 import unitsml
@@ -22,8 +22,9 @@ The native result preserves exact rational text and quantity metadata.
 ABI outcome. `evaluate` raises typed errors carrying the outcome class,
 native code and detail. AsciiUnits refusals preserve their byte offsets.
 
-Install the matching AsciiUnits and UnitsML host wheels together. The
-UnitsML wheel verifies its native payload digest on load.
+Install the matching AsciiUnits wheel from PyPI together with UnitsML; the
+platform wheels bundle their compiled PyO3 extensions (abi3), so installing
+needs no Rust toolchain.
 
 ## Localized rendering
 
