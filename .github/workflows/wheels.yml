@@ -2,7 +2,7 @@ name: Wheels
 
 # Builds one release wheel for every supported platform from the PyO3 crate,
 # alongside the pinned sibling asciiunits runtime wheel used by the smoke
-# legs. Publishing to PyPI is the separate, owner-gated publish.yml; only
+# legs. Publishing to PyPI is the separate, owner-gated release.yml; only
 # the unitsml wheels are published.
 
 on:
