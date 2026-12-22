@@ -4,11 +4,11 @@ name: Publish to PyPI
 # registration on pypi.org for project `unitsml`, workflow `publish.yml`,
 # environment `pypi`. No API token. Manual dispatch only.
 #
-# Wheels only: each platform wheel vendors the native library built from
-# the pinned core by wheels.yml; an sdist could not load it.
+# Wheels only: each platform wheel bundles the compiled PyO3 extension built
+# from the pinned core by wheels.yml; an sdist could not load it.
 #
 # The audit job installs the PUBLISHED release from PyPI on every
-# platform and checks it is this commit's version.
+# native platform and checks it is this commit's version.
 
 on:
   workflow_dispatch:
@@ -32,7 +32,11 @@ jobs:
           pattern: wheels-*
           path: dist
           merge-multiple: true
+      - name: List the distributions going to PyPI
+        run: ls -l dist
       - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist
 
   audit:
     needs: publish
@@ -40,7 +44,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
+        os: [ubuntu-latest, ubuntu-22.04-arm, macos-latest, windows-latest, windows-11-arm]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -51,28 +55,27 @@ jobs:
         # The CDN can lag the upload; retry instead of failing on a 404.
         run: |
           for attempt in $(seq 1 12); do
-            python3 -m pip install --upgrade --no-cache-dir unitsml && break
+            python -m pip install --upgrade --no-cache-dir unitsml && break
             echo "attempt $attempt: not visible yet; retrying"
             sleep 15
           done
       - name: The installed version is this commit's version
         shell: bash
         run: |
-          python3 - <<'PY'
+          python - <<'PY'
           import importlib.metadata as m
           import pathlib
           import re
-          files = [pathlib.Path(p) for p in ("pyproject.toml", "setup.py")]
-          want = next(
-              found.group(1)
-              for found in (
-                  re.search(r'\bversion\s*=\s*"([^"]+)"', p.read_text())
-                  for p in files if p.exists()
-              )
-              if found
-          )
+          want = re.search(r'\bversion\s*=\s*"([^"]+)"', pathlib.Path("pyproject.toml").read_text(encoding="utf-8")).group(1)
           got = m.version("unitsml")
           assert got == want, f"PyPI served {got}, this commit is {want}"
-          import unitsml
+          import unitsml_py
+          assert unitsml_py.abi_version() == 1
           print("audited unitsml", got)
           PY
+      - name: Replay the repository fixtures through the published wheel
+        shell: bash
+        run: python -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Replay the pinned testsuite corpora
+        shell: bash
+        run: python scripts/corpus_replay.py --report .ci-evidence/corpus-replay-report.json

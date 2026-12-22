@@ -1,12 +1,13 @@
-"""Exact UnitsML quantities backed by the native C ABI."""
+"""Exact UnitsML quantities backed by the PyO3 extension."""
 
 from collections.abc import Mapping
-from ctypes import CDLL, c_char_p, c_size_t, c_uint32, c_void_p, string_at
-from functools import lru_cache
-from hashlib import sha256
 import json
-import os
-from pathlib import Path
+
+from unitsml_py import (
+    UnitsMLNativeError,
+    abi_version,
+    evaluate_wire_json as _evaluate_wire_json,
+)
 
 __all__ = [
     "UnitsMLError", "EvaluationError", "IndeterminateError", "ResourceLimitError",
@@ -45,48 +46,19 @@ def _runtime_error(message):
     return NativeRuntimeError("error", {"code": "native_runtime", "detail": message})
 
 
-@lru_cache(maxsize=1)
-def _library():
-    override = os.environ.get("UNITSML_CDYLIB")
-    try:
-        if override:
-            path = Path(override).resolve(strict=True)
-        else:
-            native = Path(__file__).parent / "_native"
-            info = json.loads((native / "build-info.json").read_bytes())
-            path = native / info["library"]
-            if sha256(path.read_bytes()).hexdigest() != info["sha256"]:
-                raise _runtime_error("Packaged UnitsML library failed checksum verification")
-        library = CDLL(str(path))
-        library.unitsml_abi_version.argtypes = []
-        library.unitsml_abi_version.restype = c_uint32
-        if library.unitsml_abi_version() != 1:
-            raise _runtime_error("Unsupported UnitsML C ABI version")
-        library.unitsml_evaluate_json_v1.argtypes = [c_char_p, c_size_t]
-        library.unitsml_evaluate_json_v1.restype = c_void_p
-        library.unitsml_free_json_v1.argtypes = [c_void_p]
-        library.unitsml_free_json_v1.restype = None
-        return library
-    except (OSError, AttributeError, KeyError, ValueError) as error:
-        raise _runtime_error(f"Could not load UnitsML runtime: {error}") from error
-
-
 def evaluate_wire(request):
-    """Send UTF-8 JSON to the ABI and return its complete outcome envelope."""
-    if isinstance(request, str):
-        request = request.encode("utf-8")
-    if not isinstance(request, bytes):
+    """Send UTF-8 JSON to the extension and return its complete outcome envelope."""
+    if not isinstance(request, (str, bytes)):
         raise TypeError("UnitsML wire request must be str or bytes")
-    library = _library()
-    pointer = library.unitsml_evaluate_json_v1(request, len(request))
-    if not pointer:
-        raise _runtime_error("UnitsML returned a null response")
     try:
-        reply = json.loads(string_at(pointer))
-    except (UnicodeError, ValueError) as error:
-        raise _runtime_error("UnitsML returned invalid JSON") from error
-    finally:
-        library.unitsml_free_json_v1(pointer)
+        payload = _evaluate_wire_json(request)
+    except UnitsMLNativeError as failure:
+        detail = str(failure) or "native UnitsML runtime failed"
+        raise _runtime_error(detail) from None
+    try:
+        reply = json.loads(payload)
+    except (TypeError, ValueError):
+        raise _runtime_error("UnitsML returned invalid JSON") from None
     if not isinstance(reply, dict) or reply.get("abi_version") != 1:
         raise _runtime_error("UnitsML returned an invalid ABI envelope")
     outcome = reply.get("class")

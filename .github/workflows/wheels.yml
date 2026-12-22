@@ -1,88 +1,208 @@
 name: Wheels
 
-# Builds one release wheel per platform from the pinned native core (the
-# same stage ci.yml proves on every push), replays the repository fixtures
-# against the installed wheel, and uploads it as a workflow artifact.
-# Publishing to PyPI is the separate, owner-gated publish.yml.
+# Builds one release wheel for every supported platform from the PyO3 crate,
+# alongside the pinned sibling asciiunits runtime wheel used by the smoke
+# legs. Publishing to PyPI is the separate, owner-gated publish.yml; only
+# the unitsml wheels are published.
 
 on:
   workflow_dispatch:
   workflow_call:
   pull_request:
     paths:
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'src/**'
+      - 'python/**'
+      - 'pyproject.toml'
+      - 'tests/**'
+      - 'scripts/verify_wheels.py'
       - '.github/workflows/wheels.yml'
-      - '.github/workflows/publish.yml'
 
 permissions:
   contents: read
 
+concurrency:
+  group: wheels-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  native:
-    name: Native stage (${{ matrix.os }})
+  build:
+    name: Build ${{ matrix.dist }} wheel
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
+        include:
+          # Linux GNU: manylinux2014 (glibc 2.17).
+          - { os: ubuntu-22.04, target: x86_64-unknown-linux-gnu, manylinux: '2014', compatibility: manylinux2014, dist: manylinux-x86_64, python_arch: host }
+          - { os: ubuntu-22.04, target: i686-unknown-linux-gnu, manylinux: '2014', compatibility: manylinux2014, dist: manylinux-i686, python_arch: host }
+          - { os: ubuntu-22.04, target: aarch64-unknown-linux-gnu, manylinux: '2014', compatibility: manylinux2014, dist: manylinux-aarch64, python_arch: host }
+          - { os: ubuntu-22.04, target: armv7-unknown-linux-gnueabihf, manylinux: '2014', compatibility: manylinux2014, dist: manylinux-armv7l, python_arch: host }
+          - { os: ubuntu-22.04, target: powerpc64le-unknown-linux-gnu, manylinux: '2014', compatibility: manylinux2014, dist: manylinux-ppc64le, python_arch: host }
+          - { os: ubuntu-22.04, target: s390x-unknown-linux-gnu, manylinux: '2014', compatibility: manylinux2014, dist: manylinux-s390x, python_arch: host }
+          # Linux musl: musllinux_1_2.
+          - { os: ubuntu-22.04, target: x86_64-unknown-linux-musl, manylinux: musllinux_1_2, compatibility: musllinux_1_2, dist: musllinux-x86_64, python_arch: host }
+          - { os: ubuntu-22.04, target: i686-unknown-linux-musl, manylinux: musllinux_1_2, compatibility: musllinux_1_2, dist: musllinux-i686, python_arch: host }
+          - { os: ubuntu-22.04, target: aarch64-unknown-linux-musl, manylinux: musllinux_1_2, compatibility: musllinux_1_2, dist: musllinux-aarch64, python_arch: host }
+          - { os: ubuntu-22.04, target: armv7-unknown-linux-musleabihf, manylinux: musllinux_1_2, compatibility: musllinux_1_2, dist: musllinux-armv7l, python_arch: host }
+          # macOS universal2 (x86_64 + arm64 in one wheel).
+          - { os: macos-15, target: universal2-apple-darwin, compatibility: pypi, dist: macos-universal, python_arch: host }
+          # Windows (MSVC).
+          - { os: windows-2022, target: x86_64-pc-windows-msvc, compatibility: pypi, dist: win-amd64, python_arch: x64 }
+          - { os: windows-2022, target: i686-pc-windows-msvc, compatibility: pypi, dist: win-x86, python_arch: x86 }
+          - { os: windows-11-arm, target: aarch64-pc-windows-msvc, compatibility: pypi, dist: win-arm64, python_arch: arm64 }
     steps:
       - uses: actions/checkout@v4
+
+      - name: Checkout the sibling asciiunits runtime
+        uses: actions/checkout@v4
+        with:
+          repository: unitsml/asciiunits-python
+          ref: 7313ab896aaf17355ad6dd8a730c79d693b8150a
+          path: asciiunits-python
+          persist-credentials: false
+
       - uses: actions/setup-python@v5
+        if: matrix.python_arch == 'host'
         with:
-          python-version: '3.12'
-      - uses: dtolnay/rust-toolchain@stable
+          python-version: "3.12"
+
+      - uses: actions/setup-python@v5
+        if: matrix.python_arch != 'host'
         with:
-          toolchain: '1.95.0'
-      - name: Build the pinned public native library once
-        run: python scripts/ci.py build-native
+          python-version: "3.12"
+          architecture: ${{ matrix.python_arch }}
+
+      - name: Build sibling asciiunits wheel
+        uses: PyO3/maturin-action@v1
+        with:
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.manylinux }}
+          args: --release --locked --out dist/asciiunits --manifest-path asciiunits-python/Cargo.toml --compatibility ${{ matrix.compatibility }}
+
+      - name: Build wheel
+        uses: PyO3/maturin-action@v1
+        with:
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.manylinux }}
+          args: --release --locked --out dist --compatibility ${{ matrix.compatibility }}
+
+      - name: Show wheels
+        shell: bash
+        run: |
+          ls -l dist
+          ls -l dist/asciiunits
+
       - uses: actions/upload-artifact@v4
         with:
-          name: native-${{ matrix.os }}
-          include-hidden-files: true
-          path: .native/*
+          name: sibling-asciiunits-${{ matrix.dist }}
+          path: dist/asciiunits/*.whl
           if-no-files-found: error
-          retention-days: 3
+
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: native-evidence-${{ matrix.os }}
-          path: .ci-evidence/*
-          include-hidden-files: true
-          if-no-files-found: warn
-          retention-days: 3
-  installed:
-    name: Release wheel (${{ matrix.os }}, Python ${{ matrix.python }})
-    needs: native
-    runs-on: ${{ matrix.os }}
+          name: wheels-${{ matrix.dist }}
+          path: dist/unitsml-*.whl
+          if-no-files-found: error
+
+  smoke:
+    name: Smoke (${{ matrix.name }})
+    needs: build
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: manylinux-x86_64, runner: ubuntu-22.04, artifact: manylinux-x86_64, arch: host }
+          - { name: manylinux-aarch64, runner: ubuntu-22.04-arm, artifact: manylinux-aarch64, arch: host }
+          - { name: macos-arm64, runner: macos-15, artifact: macos-universal, arch: host }
+          - { name: macos-x86_64, runner: macos-15-intel, artifact: macos-universal, arch: host }
+          - { name: windows-x64, runner: windows-2022, artifact: win-amd64, arch: x64 }
+          - { name: windows-x86, runner: windows-2022, artifact: win-x86, arch: x86 }
+          - { name: windows-arm64, runner: windows-11-arm, artifact: win-arm64, arch: arm64 }
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        if: matrix.arch == 'host'
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-python@v5
+        if: matrix.arch != 'host'
+        with:
+          python-version: "3.12"
+          architecture: ${{ matrix.arch }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: wheels-${{ matrix.artifact }}
+          path: dist
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: sibling-asciiunits-${{ matrix.artifact }}
+          path: dist
+
+      - name: Install the wheel with its pinned sibling runtime
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --find-links dist dist/unitsml-*.whl
+
+      - name: Test the installed wheel
+        run: python -m unittest discover -s tests -p 'test_*.py' -v
+
+  smoke-musl:
+    name: Smoke (${{ matrix.name }})
+    needs: build
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
-        python: ['3.12']
+        include:
+          - { name: musllinux-x86_64, runner: ubuntu-22.04, artifact: musllinux-x86_64 }
+          - { name: musllinux-aarch64, runner: ubuntu-22.04-arm, artifact: musllinux-aarch64 }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python }}
+
       - uses: actions/download-artifact@v4
         with:
-          name: native-${{ matrix.os }}
-          path: .native
-      - name: Build the wheel and install it in a fresh environment
-        run: python scripts/ci.py install-wheel
-      - name: Test every repository fixture against the installed wheel
-        run: python scripts/ci.py test-installed
-      - uses: actions/upload-artifact@v4
-        if: always()
+          name: wheels-${{ matrix.artifact }}
+          path: dist
+
+      - uses: actions/download-artifact@v4
         with:
-          name: evidence-${{ matrix.os }}-${{ matrix.python }}
-          include-hidden-files: true
-          path: .ci-evidence/*
-          if-no-files-found: warn
-          retention-days: 7
-      - uses: actions/upload-artifact@v4
+          name: sibling-asciiunits-${{ matrix.artifact }}
+          path: dist
+
+      - name: Install and test inside Alpine
+        run: |
+          docker run --rm -v "$GITHUB_WORKSPACE":/io -w /io alpine:3.20 sh -c '
+            apk add -q python3 py3-pip &&
+            PIP_BREAK_SYSTEM_PACKAGES=1 pip3 install -q --find-links /io/dist /io/dist/unitsml-*.whl &&
+            python3 -m unittest discover -s /io/tests -p "test_*.py" -v
+          '
+
+  verify-tags:
+    name: Verify the full platform matrix
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
         with:
-          name: wheels-${{ matrix.os }}
-          path: dist/unitsml-*.whl
-          if-no-files-found: error
+          pattern: wheels-*
+          path: dist
+          merge-multiple: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check all 14 platform tags
+        run: python scripts/verify_wheels.py dist
