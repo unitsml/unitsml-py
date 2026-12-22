@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 import json
 
-from unitsml_py import (
+from ._native import (
     UnitsMLNativeError,
     abi_version,
     evaluate_wire_json as _evaluate_wire_json,

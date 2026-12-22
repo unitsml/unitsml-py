@@ -59,9 +59,9 @@ jobs:
       - name: Checkout the sibling asciiunits runtime
         uses: actions/checkout@v4
         with:
-          repository: unitsml/asciiunits-python
-          ref: 7313ab896aaf17355ad6dd8a730c79d693b8150a
-          path: asciiunits-python
+          repository: unitsml/asciiunits-py
+          ref: 678cbea13888a3fd99dba63457ad666dd4078f19
+          path: asciiunits-py
           persist-credentials: false
 
       - uses: actions/setup-python@v5
@@ -80,7 +80,7 @@ jobs:
         with:
           target: ${{ matrix.target }}
           manylinux: ${{ matrix.manylinux }}
-          args: --release --locked --out dist/asciiunits --manifest-path asciiunits-python/Cargo.toml
+          args: --release --locked --out dist/asciiunits --manifest-path asciiunits-py/Cargo.toml
 
       - name: Build wheel
         uses: PyO3/maturin-action@v1

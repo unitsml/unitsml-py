@@ -12,7 +12,7 @@ readme = "README.md"
 dependencies = ["asciiunits==0.1.0", "unitsdb-locale==0.1.4"]
 
 [tool.maturin]
-module-name = "unitsml_py"
+module-name = "unitsml._native"
 python-source = "python"
-python-packages = ["unitsml", "unitsml_py"]
+python-packages = ["unitsml"]
 features = ["pyo3/extension-module"]

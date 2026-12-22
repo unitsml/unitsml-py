@@ -1,13 +1,13 @@
 [package]
-name = "unitsml-python"
+name = "unitsml"
 version = "0.1.0"
 edition = "2021"
 description = "Python (PyO3) runtime for UnitsML"
 license = "BSD-2-Clause"
-repository = "https://github.com/unitsml/unitsml-python"
+repository = "https://github.com/unitsml/unitsml-py"
 
 [lib]
-name = "unitsml_py"
+name = "_native"
 crate-type = ["cdylib"]
 
 [dependencies]

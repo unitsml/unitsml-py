@@ -232,7 +232,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "unitsml-python"
+name = "unitsml"
 version = "0.1.0"
 dependencies = [
  "pyo3",

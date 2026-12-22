@@ -6,7 +6,7 @@ use pyo3::types::{PyAny, PyBytes, PyString};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use unitsml_rs::evaluate_json;
 
-create_exception!(unitsml_py, UnitsMLNativeError, pyo3::exceptions::PyException);
+create_exception!(_native, UnitsMLNativeError, pyo3::exceptions::PyException);
 
 fn reply(bytes: &[u8]) -> PyResult<String> {
     match catch_unwind(AssertUnwindSafe(|| evaluate_json(bytes))) {
@@ -37,7 +37,7 @@ fn evaluate_wire_json(request: &Bound<'_, PyAny>) -> PyResult<String> {
 }
 
 #[pymodule]
-fn unitsml_py(module: &Bound<'_, PyModule>) -> PyResult<()> {
+fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add(
         "UnitsMLNativeError",
         module.py().get_type::<UnitsMLNativeError>(),

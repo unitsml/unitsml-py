@@ -31,9 +31,9 @@ jobs:
       - name: Checkout the sibling asciiunits runtime
         uses: actions/checkout@v4
         with:
-          repository: unitsml/asciiunits-python
-          ref: 7313ab896aaf17355ad6dd8a730c79d693b8150a
-          path: asciiunits-python
+          repository: unitsml/asciiunits-py
+          ref: 678cbea13888a3fd99dba63457ad666dd4078f19
+          path: asciiunits-py
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -45,7 +45,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install "maturin>=1.5,<2.0"
-          python -m maturin build --release --locked --out dist --manifest-path asciiunits-python/Cargo.toml
+          python -m maturin build --release --locked --out dist --manifest-path asciiunits-py/Cargo.toml
           python -m maturin build --release --locked --out dist
       - uses: actions/upload-artifact@v4
         with:

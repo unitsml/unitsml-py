@@ -69,8 +69,8 @@ jobs:
           want = re.search(r'\bversion\s*=\s*"([^"]+)"', pathlib.Path("pyproject.toml").read_text(encoding="utf-8")).group(1)
           got = m.version("unitsml")
           assert got == want, f"PyPI served {got}, this commit is {want}"
-          import unitsml_py
-          assert unitsml_py.abi_version() == 1
+          import unitsml._native as native
+          assert native.abi_version() == 1
           print("audited unitsml", got)
           PY
       - name: Replay the repository fixtures through the published wheel

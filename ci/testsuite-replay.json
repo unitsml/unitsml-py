@@ -1,5 +1,5 @@
 {
-  "schema": "unitsml-python/replay/1",
+  "schema": "unitsml/replay/1",
   "commit": "087e4ee60eb402d6436ae919f50a187faec2abb7",
   "files": {
     "corpora/renders/expected-renders.json": {

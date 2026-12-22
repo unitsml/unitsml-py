@@ -2,8 +2,8 @@ from importlib.resources import files
 import json
 import unittest
 
-import asciiunits_py
-import unitsml_py
+import asciiunits._native as asciiunits_native
+import unitsml._native as unitsml_native
 
 
 class InstalledDependencyPinTests(unittest.TestCase):
@@ -14,14 +14,14 @@ class InstalledDependencyPinTests(unittest.TestCase):
         self.assertEqual(info["binding"], "pyo3")
         self.assertEqual(info["native_source_commit"], "5d917151d5ef6964015af696e3d69ca4ceea0f1a")
         self.assertEqual(info["parsanol"], "1.5.9")
-        self.assertEqual(asciiunits_py.abi_version(), 1)
+        self.assertEqual(asciiunits_native.abi_version(), 1)
 
     def test_unitsml_native_build(self):
         info = json.loads(files("unitsml").joinpath("provenance.json").read_bytes())
         self.assertEqual(info["binding"], "pyo3")
         self.assertEqual(info["native_source_commit"], "cdfbcc3087f271d8723b3c3d1e4764860601e570")
         self.assertEqual(info["unitsdb_rs_commit"], "969a131b8992930a6ff6f869291f1f0d7cb68d33")
-        self.assertEqual(unitsml_py.abi_version(), 1)
+        self.assertEqual(unitsml_native.abi_version(), 1)
 
 
 if __name__ == "__main__":

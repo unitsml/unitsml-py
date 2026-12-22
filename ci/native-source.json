@@ -1,6 +1,6 @@
 {
   "package": "unitsml",
-  "planned_repository": "unitsml/unitsml-python",
+  "planned_repository": "unitsml/unitsml-py",
   "qualified_source_head": "f10d4aaf87345680108394367570ddf179bfa72c",
   "rust_toolchain": "1.95.0",
   "native": {
@@ -17,9 +17,9 @@
         "public": true,
         "note": "Cargo git dependency of unitsml-rs, locked in its Cargo.lock; bundles the UnitsDB b210137 projection (merged in unitsml/unitsdb as b0b4315)"
       },
-      "asciiunits_python": {
-        "repository": "unitsml/asciiunits-python",
-        "revision": "7313ab896aaf17355ad6dd8a730c79d693b8150a",
+      "asciiunits": {
+        "repository": "unitsml/asciiunits-py",
+        "revision": "678cbea13888a3fd99dba63457ad666dd4078f19",
         "public": true,
         "build_wheel": true,
         "note": "PyO3 sibling wheel providing the installed asciiunits runtime for unitsml's expression parser"
