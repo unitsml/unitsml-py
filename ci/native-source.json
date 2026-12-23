@@ -27,7 +27,9 @@
       "f40_corpus": {
         "repository": "unitsml/unitsml-testsuite",
         "revision": "877530fd9a04ed8c9026dafc2ee5127215e2bd00",
-        "public": true
+        "public": true,
+        "payload": "tests/f40-quantities.json",
+        "payload_sha256": "2cacb0b5b3c66f7c8a960b73e638b892afb86dd44ee4838371f132c2c5b60218"
       }
     },
     "runtime_wheels": [
@@ -40,7 +42,8 @@
     "tests/test_register_scope.py",
     "tests/test_dependency_pins.py",
     "tests/test_point_difference.py",
-    "tests/test_localization.py"
+    "tests/test_localization.py",
+    "tests/test_public_api.py"
   ],
   "python_runtime": {
     "repository": "parsanol/parsanol-python",

@@ -4,4 +4,4 @@
 # deliberate commit, together with ci/testsuite-replay.json.
 ---
 repository: https://github.com/unitsml/unitsml-testsuite
-commit: 087e4ee60eb402d6436ae919f50a187faec2abb7
+commit: 1da5f4c646d783f8cc378a704125c95ec08861a5
