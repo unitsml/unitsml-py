@@ -11,7 +11,7 @@ from ._native import (
 
 __all__ = [
     "UnitsMLError", "EvaluationError", "IndeterminateError", "ResourceLimitError",
-    "NativeRuntimeError", "evaluate", "evaluate_wire",
+    "NativeRuntimeError", "convert", "evaluate", "evaluate_wire",
 ]
 
 
@@ -108,3 +108,23 @@ def evaluate(request):
     if error["code"] == "resource_limit":
         raise ResourceLimitError(outcome, error)
     raise EvaluationError(outcome, error)
+
+
+def convert(value, source, target):
+    """Convert ``value`` from the unit expression ``source`` to ``target``.
+
+    A thin wrapper over :func:`evaluate` for the common conversion call: the
+    value and both unit expressions are textual, and the result is the same
+    value mapping ``evaluate`` returns (exact rational ``magnitude``, resolved
+    ``terms``, ``dimensions``, ``dimension_id`` and ``scale``).
+    """
+    for name, text in (("source", source), ("target", target)):
+        if not isinstance(text, str):
+            raise TypeError(f"UnitsML {name} unit expression must be str")
+    if not isinstance(value, (str, int)) or isinstance(value, bool):
+        raise TypeError("UnitsML value must be an exact str or int")
+    return evaluate({
+        "op": "convert",
+        "left": {"value": str(value), "expression": source},
+        "right": {"expression": target},
+    })
