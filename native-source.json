@@ -6,7 +6,7 @@
   "unitsdb_rs_repository": "unitsml/unitsdb-rs",
   "unitsdb_rs_commit": "969a131b8992930a6ff6f869291f1f0d7cb68d33",
   "asciiunits_repository": "unitsml/asciiunits-py",
-  "asciiunits_revision": "678cbea13888a3fd99dba63457ad666dd4078f19",
+  "asciiunits_revision": "a1a83f8a5ba998c03756c8b1fc1852471623c066",
   "f40_corpus_repository": "unitsml/unitsml-testsuite",
   "f40_corpus_commit": "877530fd9a04ed8c9026dafc2ee5127215e2bd00",
   "f40_payload_sha256": "2cacb0b5b3c66f7c8a960b73e638b892afb86dd44ee4838371f132c2c5b60218"
