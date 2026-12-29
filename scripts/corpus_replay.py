@@ -2,16 +2,21 @@
 
 ci/testsuite-pin.yml pins the same testsuite commit as unitsml-ruby
 (spec/fixtures/testsuite-pin.yml). ci/testsuite-replay.json is this
-package's own record of what it executes. Before any row runs, the script
-checks that the checkout is at the pinned commit and that each corpus file
-matches the recorded SHA-256, git blob id and row count.
+package's own record of what it executes. Both corpora are append-only
+generations (v2/, v3/... beside the generation-1 file at the root): the
+newest generation present is replayed, as unitsml-ruby and unitsml-ts
+select it, and the record names the selected generation. Before any row
+runs, the script checks that the checkout is at the pinned commit, that the
+record names the generations present in the checkout, and that each corpus
+file matches the recorded SHA-256, git blob id and row count.
 
 corpora/conversions: every ``convert`` and ``difference`` row that needs no
-caller-supplied conversion definition runs through ``unitsml.evaluate``
-(``convert`` and ``subtract`` operations). The result is compared as an exact
-rational: the reduced ``numerator/denominator`` text of the native magnitude
-must equal that of the Ruby expected decimal. Rows that need caller-supplied
-conversion definitions, definition execution, initialUnit resolution or
+caller-supplied conversion definition and names no equivalence runs through
+``unitsml.evaluate`` (``convert`` and ``subtract`` operations). The result is
+compared as an exact rational: the reduced ``numerator/denominator`` text of
+the native magnitude must equal that of the Ruby expected decimal. Rows that
+need caller-supplied conversion definitions, an equivalence conversion (the
+``equivalence`` request key), definition execution, initialUnit resolution or
 typed-refusal checks of conversion XML have no counterpart in this package's
 API; they are counted per family, not skipped silently, and the counts must
 equal the record.
@@ -42,8 +47,14 @@ ROOT = Path(__file__).resolve().parents[1]
 PIN = ROOT / "ci/testsuite-pin.yml"
 EXPECTATION = ROOT / "ci/testsuite-replay.json"
 REPOSITORY = "https://github.com/unitsml/unitsml-testsuite"
-RENDERS = "corpora/renders/expected-renders.json"
-CONVERSIONS = "corpora/conversions/expected-conversions.json"
+RENDERS_DIR = "corpora/renders"
+CONVERSIONS_DIR = "corpora/conversions"
+RENDERS_FILE = "expected-renders.json"
+CONVERSIONS_FILE = "expected-conversions.json"
+CORPORA = (
+    ("renders", RENDERS_DIR, RENDERS_FILE),
+    ("conversions", CONVERSIONS_DIR, CONVERSIONS_FILE),
+)
 
 
 class ReplayError(RuntimeError):
@@ -91,12 +102,35 @@ def checkout(pin: dict, destination: Path) -> Path:
     return destination
 
 
-def verify(root: Path, pin: dict, record: dict) -> dict:
+def newest_generation(directory: Path, filename: str) -> str:
+    """Newest ``v<N>`` generation present, else the root file.
+
+    Generations are append-only (v2/, v3/... beside the generation-1 file at
+    the root); the highest numbered directory carrying the corpus file wins.
+    """
+    generations = []
+    for entry in Path(directory).iterdir():
+        match = re.fullmatch(r"v(\d+)", entry.name)
+        if match and (entry / filename).is_file():
+            generations.append(int(match.group(1)))
+    return f"v{max(generations)}/{filename}" if generations else filename
+
+
+def select_corpora(root: Path) -> dict:
+    """Relative path of the selected generation for each corpus."""
+    return {name: f"{relative}/{newest_generation(root / relative, filename)}"
+            for name, relative, filename in CORPORA}
+
+
+def verify(root: Path, pin: dict, record: dict, selection: dict) -> dict:
     """Check commit, file bytes and row counts; return the parsed corpora."""
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, check=True, text=True,
                           stdout=subprocess.PIPE).stdout.strip()
     if head != pin["commit"] or record["commit"] != pin["commit"]:
         raise ReplayError(f"checkout {head}, pin {pin['commit']}, record {record['commit']} must agree")
+    if set(record["files"]) != set(selection.values()):
+        raise ReplayError(f"record files {sorted(record['files'])} differ from the selected "
+                          f"generations {sorted(selection.values())}")
     corpora = {}
     for name, expected in record["files"].items():
         data = (root / name).read_bytes()
@@ -117,13 +151,15 @@ def verify(root: Path, pin: dict, record: dict) -> dict:
 def classify_conversion(row: dict) -> str | None:
     """Return None when this package can execute the row, else its unsupported family."""
     kind = row["kind"]
+    if kind not in ("convert", "difference", "definition", "resolve", "error"):
+        raise ReplayError(f"{row['id']}: unknown conversion kind {kind!r}")
+    if row.get("equivalence"):
+        return f"{kind}-with-equivalence"
     if kind in ("convert", "difference"):
         if row.get("definitions") or row.get("document_units"):
             return f"{kind}-with-caller-definition"
         return None
-    if kind in ("definition", "resolve", "error"):
-        return kind
-    raise ReplayError(f"{row['id']}: unknown conversion kind {kind!r}")
+    return kind
 
 
 def ratio_text(value) -> str:
@@ -154,25 +190,28 @@ def execute(unitsml, row: dict) -> str:
     return exact_ratio(result["magnitude"])
 
 
-def replay(root: Path, record: dict, corpora: dict, unitsml) -> dict:
+def replay(selection: dict, record: dict, corpora: dict, unitsml) -> dict:
     report = {"commit": record["commit"], "boundaries": {}, "rows": []}
-    renders = corpora[RENDERS]["cases"]
+    renders_path = selection["renders"]
+    renders = corpora[renders_path]["cases"]
     unsupported = Counter(row["kind"] for row in renders)
-    expected = record["files"][RENDERS]
+    expected = record["files"][renders_path]
     if dict(unsupported) != expected["unsupported"] or expected["executed"] != 0:
-        raise ReplayError(f"{RENDERS}: unsupported counts {dict(unsupported)} differ from the record")
-    report["rows"] += [{"file": RENDERS, "id": row["input"], "status": "unsupported", "family": row["kind"]}
+        raise ReplayError(f"{renders_path}: unsupported counts {dict(unsupported)} differ from the record")
+    report["rows"] += [{"file": renders_path, "id": row["input"], "status": "unsupported", "family": row["kind"]}
                        for row in renders]
-    report["boundaries"][RENDERS] = {"rows": len(renders), "executed": 0, "unsupported": dict(unsupported)}
+    report["boundaries"][renders_path] = {"rows": len(renders), "executed": 0, "unsupported": dict(unsupported)}
 
-    rows = corpora[CONVERSIONS]["cases"]
-    expected = record["files"][CONVERSIONS]
+    conversions_path = selection["conversions"]
+    rows = corpora[conversions_path]["cases"]
+    expected = record["files"][conversions_path]
     executed, unsupported, failures = [], Counter(), []
     for row in rows:
         family = classify_conversion(row)
         if family:
             unsupported[family] += 1
-            report["rows"].append({"file": CONVERSIONS, "id": row["id"], "status": "unsupported", "family": family})
+            report["rows"].append({"file": conversions_path, "id": row["id"],
+                                   "status": "unsupported", "family": family})
             continue
         want = ratio_text(row["expected"])
         try:
@@ -183,16 +222,16 @@ def replay(root: Path, record: dict, corpora: dict, unitsml) -> dict:
         status = "pass" if got == want else "fail"
         if status == "fail":
             failures.append(f"{row['id']}: expected {want}, got {got}")
-        report["rows"].append({"file": CONVERSIONS, "id": row["id"], "status": status,
+        report["rows"].append({"file": conversions_path, "id": row["id"], "status": status,
                                "expected": want, "actual": got})
     digest = sha256("\n".join(sorted(executed)).encode("utf-8"))
     if (len(executed), digest) != (expected["executed"], expected["executed_ids_sha256"]):
-        raise ReplayError(f"{CONVERSIONS}: executed {len(executed)} rows, digest {digest}; "
+        raise ReplayError(f"{conversions_path}: executed {len(executed)} rows, digest {digest}; "
                           f"record says {expected['executed']}, {expected['executed_ids_sha256']}")
     if dict(unsupported) != expected["unsupported"]:
-        raise ReplayError(f"{CONVERSIONS}: unsupported counts {dict(unsupported)} differ from the record")
-    report["boundaries"][CONVERSIONS] = {"rows": len(rows), "executed": len(executed),
-                                         "failed": len(failures), "unsupported": dict(unsupported)}
+        raise ReplayError(f"{conversions_path}: unsupported counts {dict(unsupported)} differ from the record")
+    report["boundaries"][conversions_path] = {"rows": len(rows), "executed": len(executed),
+                                              "failed": len(failures), "unsupported": dict(unsupported)}
     report["failures"] = failures
     return report
 
@@ -206,9 +245,10 @@ def main(argv=None) -> int:
     record = json.loads(EXPECTATION.read_bytes())
     with tempfile.TemporaryDirectory(prefix="unitsml-testsuite-") as scratch:
         root = checkout(pin, Path(args.checkout) if args.checkout else Path(scratch) / "testsuite")
-        corpora = verify(root, pin, record)
+        selection = select_corpora(root)
+        corpora = verify(root, pin, record, selection)
         import unitsml
-        report = replay(root, record, corpora, unitsml)
+        report = replay(selection, record, corpora, unitsml)
     Path(args.report).parent.mkdir(parents=True, exist_ok=True)
     Path(args.report).write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     for name, summary in report["boundaries"].items():
