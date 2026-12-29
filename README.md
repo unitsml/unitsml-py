@@ -92,21 +92,25 @@ AsciiUnits refusals preserve their UTF-8 byte offsets on
 pinned `unitsml/unitsml-testsuite` corpora (pinned in
 `ci/testsuite-pin.yml`, currently the same commit as unitsml-ruby).
 `scripts/corpus_replay.py` verifies the pinned checkout against the record
-before replaying any row and writes per-row evidence.
+before replaying any row and writes per-row evidence. The corpora are
+append-only generations (`v2/`, `v3/`... beside the generation-1 file at
+the root); the replay selects the newest generation present, as unitsml-ruby
+and unitsml-ts do, and the record names the selected generation.
 
 | Capability | Python | Ruby | TypeScript |
 |---|---|---|---|
 | Exact evaluation and arithmetic wire operations (`evaluate` / `evaluate_wire`) | Yes | Yes | Yes |
 | Textual unit expressions (AsciiUnits edition-2 grammar) | Yes (`asciiunits`) | Yes | Yes |
-| Conversion corpus rows needing no caller definition | 9 of 25 executed | Yes | Yes |
-| Renderers: UnitsML XML, MathML, LaTeX, AsciiMath, Unicode, HTML | **No** — 0 of 89 render rows executed | Yes | Yes |
-| Caller-supplied conversion definitions, definition execution, initialUnit resolution, typed conversion-XML refusals | **No** — 16 of 25 conversion rows unsupported | Yes | Yes |
+| Conversion corpus rows needing no caller definition | 9 of 41 executed | Yes | Yes |
+| Renderers: UnitsML XML, MathML, LaTeX, AsciiMath, Unicode, HTML | **No** — 0 of 93 render rows executed | Yes | Yes |
+| Caller-supplied conversion definitions, equivalence conversions, definition execution, initialUnit resolution, typed conversion-XML refusals | **No** — 32 of 41 conversion rows unsupported | Yes | Yes |
 | Localized display names and expression formatting (`unitsml.localization`, `unitsdb-locale` corpus) | Yes | Yes (via unitsdb-locale) | Yes (via unitsml/localization) |
 
-The 16 unsupported conversion rows are counted by family in
+The 32 unsupported conversion rows are counted by family in
 `ci/testsuite-replay.json` (`convert-with-caller-definition` 3,
 `difference-with-caller-definition` 1, `definition` 4, `resolve` 3,
-`error` 5); the 89 render rows are `render` 87 and `ruby_error` 2. The
+`error` 5, `convert-with-equivalence` 12, `error-with-equivalence` 4);
+the 93 render rows are `render` 91 and `ruby_error` 2. The
 Python wheel exposes only the conversion/evaluation wire calls. No renderer
 is emulated or faked in Python; renderer support is tracked as a follow-up
 in the audit issue for this package. `unitsml.localization` is separate
