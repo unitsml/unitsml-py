@@ -8,7 +8,7 @@
     "binding": "maturin",
     "repository": "unitsml/unitsml-rs",
     "local": "workspace/units-native/unitsml-rs",
-    "revision": "b2563d9364dfea3655f1ec620f9c899546f9783c",
+    "revision": "0e807bbf12c217994430f1db8a2fa68fcdfeabbb",
     "public": true,
     "deps": {
       "unitsdb_rs": {

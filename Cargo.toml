@@ -12,18 +12,13 @@ crate-type = ["cdylib"]
 
 [dependencies]
 pyo3 = { version = "0.30", features = ["extension-module", "abi3-py39"] }
-unitsml-rs = { git = "https://github.com/unitsml/unitsml-rs", rev = "b2563d9364dfea3655f1ec620f9c899546f9783c" }
+# The extension uses only the quantity algebra and the JSON wire ABI; the
+# localization feature would pull unitsdb-locale and its embedded corpus into
+# the build.
+unitsml-rs = { git = "https://github.com/unitsml/unitsml-rs", rev = "0e807bbf12c217994430f1db8a2fa68fcdfeabbb", default-features = false }
 serde_json = "1"
 
 [profile.release]
 opt-level = 3
 lto = true
 codegen-units = 1
-
-# unitsdb-locale embeds its conformance corpus (~95 MiB) with include_str!.
-# Optimizing it in the 32-bit rustc process of the manylinux2014_i686 build
-# exhausts the address space; the crate is not on the wheel's evaluation
-# path, so compile it unoptimized with split codegen.
-[profile.release.package.unitsdb-locale]
-opt-level = 0
-codegen-units = 16
