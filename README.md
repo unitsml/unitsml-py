@@ -64,8 +64,8 @@ relations: `convert("500", "nm", "THz", equivalence="spectral")` gives the
 exact `149896229/250000` THz. Logarithmic level units convert through the same
 path: `convert("0", "dBm", "W")` gives `1/1000` W, and a level whose power is
 not exact raises `EvaluationError` with code `inexact_power`. Levels such as
-`dBW`, `dBV` and `dBuV` that the installed AsciiUnits grammar does not parse
-as expressions can be named directly as `terms` in `evaluate`.
+`dBW`, `dBV` and `dBuV` also parse as expressions through the installed
+AsciiUnits artifact.
 
 `to_ucum(expression)` encodes an AsciiUnits unit expression as its UCUM code
 string (`to_ucum("kg*m/s^2") == "kg.m.s-2"`), and `from_ucum(code)` decodes a
@@ -205,7 +205,7 @@ that these records, `pyproject.toml`, the workflow pins and
 asciiunits-py revision from `ci/native-source.json` rather than copying the
 SHA.
 
-`pyproject.toml` pins exact sibling versions: `asciiunits==0.1.1` and
+`pyproject.toml` pins exact sibling versions: `asciiunits==0.1.2` and
 `unitsdb-locale==0.1.4`. The exact pins keep the installed sibling runtime
 in step with the provenance record, so a sibling patch requires a
 coordinated unitsml-py release. A compatible-range policy (for example
@@ -216,7 +216,7 @@ decision and is not changed here.
 The installed-wheel tests also assert that the distribution metadata
 carries these exact pins and that the installed `asciiunits` build receipt
 records the artifact it embeds (`unitsml/asciiunits` source
-`0780018c4ebbaf036dacde2ef5329e4f0834da94`, checksum
-`sha256:3a5d423ea975d46e9ab4b98a652e9276849f540226466dbacdd5001b2f6a5016`).
+`9521ffc8579c3e3e5162b6bb8f015b92bb277891`, checksum
+`sha256:b0285e504b050b6854b6f73ba598bb1d820c5914bf5cff9c800ddabb63aeafcb`).
 That receipt describes the build pinned by the sibling; it is not a claim
 about the current head of the `unitsml/asciiunits` repository.

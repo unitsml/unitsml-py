@@ -214,6 +214,12 @@ class LogarithmicConversionTests(unittest.TestCase):
                     "op": "convert", "left": {"value": value, "terms": terms(source)},
                     "right": {"terms": terms(target)}}), expected)
 
+    def test_decibel_level_symbols_parse_as_expressions(self):
+        self.assert_magnitude(unitsml.convert("0", "dBW", "W"), "1")
+        self.assert_magnitude(unitsml.convert("30", "dBm", "dBW"), "0")
+        self.assert_magnitude(unitsml.convert("20", "dBV", "V"), "10")
+        self.assert_magnitude(unitsml.convert("0", "dBuV", "V"), "1/1000000")
+
     def test_inexact_conversions_and_dimension_mismatches_refuse(self):
         for request in (
             ("3", "dBm", "W"),

@@ -19,7 +19,7 @@
       },
       "asciiunits": {
         "repository": "unitsml/asciiunits-py",
-        "revision": "a1a83f8a5ba998c03756c8b1fc1852471623c066",
+        "revision": "56a855ba637ece1a4ffd284351c5b63a61453880",
         "public": true,
         "build_wheel": true,
         "note": "PyO3 sibling wheel providing the installed asciiunits runtime for unitsml's expression parser"
