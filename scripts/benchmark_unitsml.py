@@ -11,8 +11,8 @@ measured with; compare numbers within one environment only.
 
 The localization rows need the unitsdb-locale conformance corpus: pass
 ``--locale-corpus PATH`` or set ``UNITSDB_LOCALE_CORPUS``.  Without it the
-localization rows are skipped.  There is no renderer row: the Python wheel
-exposes no renderer (see the support matrix in README.md).
+localization rows are skipped.  The benchmark has no renderer row (see the
+support matrix in README.md).
 
 The script uses only the standard library and the installed wheel.  The
 ``benchmarks`` workflow runs it nightly (informational, never a gate) and

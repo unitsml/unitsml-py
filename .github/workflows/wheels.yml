@@ -38,7 +38,9 @@ jobs:
         include:
           # Linux GNU: manylinux2014 (glibc 2.17).
           - { os: ubuntu-22.04, target: x86_64-unknown-linux-gnu, manylinux: '2014', dist: manylinux-x86_64, python_arch: host }
-          - { os: ubuntu-22.04, target: i686-unknown-linux-gnu, manylinux: '2014', dist: manylinux-i686, python_arch: host }
+          # 32-bit rustc cannot compile mml-rs 0.1.1 (out of address space), so
+          # this wheel omits the renderers via --no-default-features.
+          - { os: ubuntu-22.04, target: i686-unknown-linux-gnu, manylinux: '2014', dist: manylinux-i686, python_arch: host, build_args: '--no-default-features' }
           - { os: ubuntu-22.04, target: aarch64-unknown-linux-gnu, manylinux: '2014', dist: manylinux-aarch64, python_arch: host }
           - { os: ubuntu-22.04, target: armv7-unknown-linux-gnueabihf, manylinux: '2014', dist: manylinux-armv7l, python_arch: host }
           - { os: ubuntu-22.04, target: powerpc64le-unknown-linux-gnu, manylinux: '2014', dist: manylinux-ppc64le, python_arch: host }
@@ -96,7 +98,7 @@ jobs:
         with:
           target: ${{ matrix.target }}
           manylinux: ${{ matrix.manylinux }}
-          args: --release --locked --out dist
+          args: --release --locked --out dist ${{ matrix.build_args }}
 
       - name: Show wheels
         shell: bash

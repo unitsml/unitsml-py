@@ -10,12 +10,19 @@ repository = "https://github.com/unitsml/unitsml-py"
 name = "_native"
 crate-type = ["cdylib"]
 
+[features]
+default = ["render"]
+# The seven renderers live behind this feature so a 32-bit rustc build can
+# omit them: mml-rs 0.1.1 does not fit the 32-bit rustc address space and
+# the manylinux2014_i686 wheel is built with --no-default-features.
+render = ["unitsml-rs/render"]
+
 [dependencies]
 pyo3 = { version = "0.30", features = ["extension-module", "abi3-py39"] }
-# The extension uses only the quantity algebra and the JSON wire ABI; the
-# localization feature would pull unitsdb-locale and its embedded corpus into
-# the build.
-unitsml-rs = { git = "https://github.com/unitsml/unitsml-rs", rev = "0e807bbf12c217994430f1db8a2fa68fcdfeabbb", default-features = false }
+# The extension uses the quantity algebra, the JSON wire ABI and (by default)
+# the renderers; the localization feature would pull unitsdb-locale and its
+# embedded corpus into the build.
+unitsml-rs = { git = "https://github.com/unitsml/unitsml-rs", rev = "79c9c5cdcb8d584855ba9a1ad6500d51cffc6403", default-features = false }
 serde_json = "1"
 
 [profile.release]

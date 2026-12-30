@@ -54,18 +54,45 @@ the native value mapping on success and raises a typed error on refusal:
 | `IndeterminateError` | The result is indeterminate (for example division by zero). |
 | `ResourceLimitError` | Subclass of `EvaluationError`: the native arithmetic budget was reached. |
 | `UcumError` | Subclass of `EvaluationError`: the requested UCUM code or expression was refused. |
+| `RenderError` | Subclass of `EvaluationError`: the requested rendering was refused (`render_error`: missing render data or a MathML serialization refusal). |
 | `NativeRuntimeError` | The native extension or its reply could not be used. |
 
-`convert(value, source, target, equivalence=None)` is a small typed helper for
-the common textual conversion call; it is a thin wrapper over `evaluate` and
-returns the same value mapping. The optional `equivalence` (`spectral`,
-`mass_energy` or `temperature_energy`) enables the cross-dimension equivalency
-relations: `convert("500", "nm", "THz", equivalence="spectral")` gives the
-exact `149896229/250000` THz. Logarithmic level units convert through the same
-path: `convert("0", "dBm", "W")` gives `1/1000` W, and a level whose power is
-not exact raises `EvaluationError` with code `inexact_power`. Levels such as
-`dBW`, `dBV` and `dBuV` also parse as expressions through the installed
-AsciiUnits artifact.
+`convert(value, source, target, equivalence=None, definitions=None, document_units=None)`
+is a small typed helper for the common textual conversion call; it is a thin
+wrapper over `evaluate` and returns the same value mapping. The optional
+`equivalence` (`spectral`, `mass_energy` or `temperature_energy`) enables the
+cross-dimension equivalency relations: `convert("500", "nm", "THz",
+equivalence="spectral")` gives the exact `149896229/250000` THz.
+Logarithmic level units convert through the same path: `convert("0", "dBm",
+"W")` gives `1/1000` W, and a level whose power is not exact raises
+`EvaluationError` with code `inexact_power`. Levels such as `dBW`, `dBV` and
+`dBuV` also parse as expressions through the installed AsciiUnits artifact.
+
+`definitions` supplies caller conversion definitions: either a mapping from a
+unit identifier or symbol to a UnitsML `Float64ConversionFrom` XML string, or
+the wire-format list of `{"key", "xml"}` entries. Each definition replaces
+that unit's canonical factor and offset for the request only and must agree
+with the canonical data within the UnitsDB relative tolerance:
+
+```python
+import unitsml
+
+kelvin = ('<Float64ConversionFrom xml:id="K_from_degC" initialUnit="#NISTu23" '
+          'finalAddend="273.15" exact="true"/>')
+result = unitsml.convert("20", "degC", "K", definitions={"K": kelvin})
+print(result["magnitude"])  # 5863/20  (293.15 K)
+```
+
+`document_units` maps a document-local `#fragment` identifier to a caller
+value; it is forwarded with the request and takes effect on the `definition`
+and `resolve_initial_unit` wire operations. Conversion-definition refusals
+(non-executable `SpecialConversionFrom` / `WSDLConversionFrom`, an affine
+definition at a power, a definition disagreeing with canonical data, and an
+unresolvable `initialUnit`) raise `EvaluationError` with code
+`conversion_error`. `evaluate` passes `definitions` and `document_units`
+through for any request, including the `definition` (metadata, lexical
+decimals, optional `direction`/`input` evaluation), `resolve_initial_unit`
+(document `#fragment` first, register second) and `canonical` operations.
 
 `to_ucum(expression)` encodes an AsciiUnits unit expression as its UCUM code
 string (`to_ucum("kg*m/s^2") == "kg.m.s-2"`), and `from_ucum(code)` decodes a
@@ -73,6 +100,58 @@ UCUM code into the native parsed result mapping (`{"terms": [...]}`), resolved
 against the installed UnitsDB data. UCUM refusals (a unit, prefix or exponent
 without a UCUM spelling, an unknown UCUM atom, or an empty or malformed code)
 raise `UcumError`, an `EvaluationError` subclass with code `ucum_error`.
+
+### Renderers — `render` and the `to_*` helpers
+
+Seven typed helpers render an AsciiUnits unit expression through the native
+renderer, each returning the rendered string:
+
+| Function | Format |
+|---|---|
+| `to_norm_text(expression, ...)` | normalized expression text (`norm_text`) |
+| `to_xml(expression, ...)` | UnitsML XML `Unit` document (with `Prefix`, `Dimension` and `Quantity` elements) |
+| `to_latex(expression, ...)` | LaTeX formula |
+| `to_asciimath(expression, ...)` | AsciiMath formula |
+| `to_html(expression, ...)` | HTML formula |
+| `to_unicode(expression, ...)` | Unicode formula |
+| `to_mathml(expression, ...)` | MathML document |
+
+`render(expression, format, *, extras=None, options=None)` is the generic
+entry point (`format` is `norm_text`, `xml`, `latex`, `asciimath`, `html`,
+`unicode` or `mathml`); each typed helper calls it with its format.
+
+The expression may carry the `unitsml(...)` wrapper and trailing
+comma-separated `key: value` extras (`name`, `symbol`, `multiplier`, `value`,
+`quantity`), as in the unitsml-ruby parser:
+
+```python
+import unitsml
+
+unitsml.to_xml("unitsml(kg, name: custom kilogram)")
+unitsml.to_unicode("unitsml(m, value: 10.5)")   # 10.5 m
+unitsml.to_latex("unitsml(Hz^10*darcy^100, multiplier: xx)")
+```
+
+The wrapper and extras are split off the input before the post-extras text is
+parsed by the installed AsciiUnits parser after U+2212 MINUS SIGN is
+normalized to `-`. `extras` maps any of the five extra keys to strings and
+overrides inline extras (`name` sets the XML `UnitName`, `quantity` selects a
+`Quantity` record, `multiplier` replaces the product glyph, `value` prefixes
+the numerical value beside the unit per the SI spacing law, and `symbol` is
+accepted but unused). `options` maps the `multiplier` / `value` strings and
+the boolean `explicit_parenthesis` (default `True`) to caller render
+overrides.
+
+Missing render data or a MathML serialization refusal raises `RenderError`, an
+`EvaluationError` subclass with code `render_error`; an unknown format, a
+malformed model, or an unknown extras/options key raises `EvaluationError`
+with code `invalid_request`.
+
+The extension is built with default Cargo features (`render`), so every
+published wheel except `manylinux2014` i686 includes the renderers. That one
+wheel is built with `--no-default-features` because `mml-rs` 0.1.1 exceeds the
+address space of the 32-bit rustc that builds it; there `render` and the
+`to_*` helpers raise `EvaluationError` with code `invalid_request`.
 
 ### `evaluate_wire(request)` — the low-level wire ABI
 
@@ -94,14 +173,25 @@ typed wrapper over this ABI.
 
 The wire operations are `identify`, `resolve`, `convert`, `add`,
 `subtract`, `multiply`, `divide`, `scale`, `divide_by`, `compare`, `ratio`,
-`to_ucum` and `from_ucum`. Numeric fields are exact strings; a request may
-carry `left`, `right`, `scalar`, `register`, `code` and, on `convert`, an
-optional `equivalence`. The wire ABI takes structural operands (`model` or
-`terms`); the `evaluate` wrapper resolves an `expression` operand through the
-installed AsciiUnits parser before sending the request. `to_ucum` returns the
-UCUM code as its string value; `from_ucum` reads `code` and returns the
-`terms` mapping. AsciiUnits refusals preserve their UTF-8 byte offsets on
-`ParseError.byte_offset`.
+`to_ucum`, `from_ucum`, `canonical`, `definition`, `resolve_initial_unit`
+and `render`. Numeric fields are exact strings; a request may carry `left`,
+`right`, `scalar`, `register`, `code`, `definitions`, `document_units`,
+`xml`, `direction`, `input` and `format`, and, on `convert`, an optional
+`equivalence`. The wire ABI takes structural operands (`model` or `terms`);
+the `evaluate` wrapper resolves an `expression` operand through the installed
+AsciiUnits parser before sending the request. `to_ucum` returns the UCUM code
+as its string value; `from_ucum` reads `code` and returns the `terms`
+mapping. `canonical` returns the canonical `factor` and `offset` of the
+operand (including any `definitions`); `definition` evaluates a conversion
+element `xml` with optional `document_units` and optional `direction`
+(`forward` or `inverse`) plus exact `input`, returning `kind`, `id`,
+`exact`, `initial_unit`, `lexical` decimals and the evaluated `value`;
+`resolve_initial_unit` returns `document_units` values first and register
+identities second; `render` takes `format` and a `left` operand with `model`,
+`text`, optional `extras` and `options`, returning the rendered string.
+Conversion-definition refusals and render data/MathML refusals use codes
+`conversion_error` and `render_error`. AsciiUnits refusals preserve their
+UTF-8 byte offsets on `ParseError.byte_offset`.
 
 ## Support matrix
 
@@ -118,26 +208,21 @@ and unitsml-ts do, and the record names the selected generation.
 |---|---|---|---|
 | Exact evaluation and arithmetic wire operations (`evaluate` / `evaluate_wire`) | Yes | Yes | Yes |
 | Textual unit expressions (AsciiUnits edition-2 grammar) | Yes (`asciiunits`) | Yes | Yes |
-| Conversion corpus rows needing no caller definition (including equivalence conversions and equivalence refusals) | 25 of 41 executed | Yes | Yes |
+| Conversion corpus rows (exact conversions and differences, equivalence, caller definitions, definition evaluation, `initialUnit` resolution and typed refusals) | 41 of 41 executed | Yes | Yes |
 | Equivalency conversions (`equivalence` on `convert`: `spectral`, `mass_energy`, `temperature_energy`) | Yes | Yes | Yes |
 | Logarithmic level conversions (e.g. `dBm`, `dBW`, `dBV`; through `convert` / `evaluate`) | Yes | Yes | Yes |
 | UCUM codes (`to_ucum`, `from_ucum`) | Yes | Yes | Yes |
-| Renderers: UnitsML XML, MathML, LaTeX, AsciiMath, Unicode, HTML | **No** — 0 of 93 render rows executed | Yes | Yes |
-| Caller-supplied conversion definitions, definition execution, initialUnit resolution, typed conversion-XML refusals | **No** — 16 of 41 conversion rows unsupported | Yes | Yes |
+| Caller-supplied conversion definitions (`definitions`), definition evaluation (`definition`), `initialUnit` resolution (`resolve_initial_unit`), typed conversion-XML refusals | Yes | Yes | Yes |
+| Renderers: UnitsML XML, MathML, LaTeX, AsciiMath, Unicode, HTML, normalized text (`render`, `to_*`) | Yes — 91 of 93 render rows executed (2 frozen `ruby_error` rows skipped) | Yes | Yes |
 | Localized display names and expression formatting (`unitsml.localization`, `unitsdb-locale` corpus) | Yes | Yes (via unitsdb-locale) | Yes (via unitsml/localization) |
 
-The 16 unsupported conversion rows are counted by family in
-`ci/testsuite-replay.json` (`convert-with-caller-definition` 3,
-`difference-with-caller-definition` 1, `definition` 4, `resolve` 3,
-`error` 5); the 93 render rows are `render` 91 and `ruby_error` 2. The
-Python wheel exposes only the evaluation/conversion wire calls, including
-equivalency and UCUM encoding/decoding; logarithmic level units convert
-through the same `convert` and `resolve` paths. No renderer is emulated or
-faked in Python; renderer support is tracked as a follow-up
-in the audit issue for this package. `unitsml.localization` is separate
-from those renderers: it renders localized names and expressions from the
-`unitsdb-locale` conformance corpus and does not provide UnitsML XML,
-MathML, LaTeX, AsciiMath, Unicode or HTML unit renderers.
+The conversion corpus executes all 41 rows with no unsupported rows. The
+render corpus replays all 91 `render` rows across all seven formats; the two
+frozen `ruby_error` rows (pre-existing upstream mml rendering failures) are
+skipped and counted in `ci/testsuite-replay.json`. `unitsml.localization` is
+separate from the formula renderers: it renders localized names and
+expressions from the `unitsdb-locale` conformance corpus and does not provide
+UnitsML XML, MathML, LaTeX, AsciiMath, Unicode or HTML unit renderers.
 
 ## Localized rendering
 
@@ -160,13 +245,13 @@ it measured with — compare numbers within one environment only.
 python scripts/benchmark_unitsml.py [rounds]
 ```
 
-The rows cover what the Python wheel exposes: process and import start-up,
+The rows cover what the benchmark measures: process and import start-up,
 `asciiunits.parse`, canonical, equivalence and logarithmic conversions
 (logarithmic levels in both the expression and the structural-term form),
 `to_ucum`/`from_ucum`, and `unitsml.localization` display names, formatting
-and expression formatting. There is no renderer row: the wheel exposes no
-renderer (see the support matrix above). Each row prints current and peak
-RSS; the localization rows include the loaded conformance corpus.
+and expression formatting. There is no renderer row in the benchmark. Each
+row prints current and peak RSS; the localization rows include the loaded
+conformance corpus.
 
 The localization rows need the unitsdb-locale conformance corpus. Pass it
 with `--locale-corpus` or set `UNITSDB_LOCALE_CORPUS`; a `manifest.json`
