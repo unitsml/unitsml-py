@@ -8,14 +8,14 @@
     "binding": "maturin",
     "repository": "unitsml/unitsml-rs",
     "local": "workspace/units-native/unitsml-rs",
-    "revision": "cdfbcc3087f271d8723b3c3d1e4764860601e570",
+    "revision": "b2563d9364dfea3655f1ec620f9c899546f9783c",
     "public": true,
     "deps": {
       "unitsdb_rs": {
         "repository": "unitsml/unitsdb-rs",
-        "revision": "969a131b8992930a6ff6f869291f1f0d7cb68d33",
+        "revision": "9c7b211a4d8cd67609a8e348ac8229ca8983deb1",
         "public": true,
-        "note": "Cargo git dependency of unitsml-rs, locked in its Cargo.lock; bundles the UnitsDB b210137 projection (merged in unitsml/unitsdb as b0b4315)"
+        "note": "Cargo git dependency of unitsml-rs, locked in its Cargo.lock; bundles the UnitsDB v2.2.10 projection (schema 2.3.0) produced by unitsml/unitsdb-ts at commit 8de5233aa09a0ef98397460f1d1b2f546cb1f990"
       },
       "asciiunits": {
         "repository": "unitsml/asciiunits-py",
@@ -43,7 +43,8 @@
     "tests/test_dependency_pins.py",
     "tests/test_point_difference.py",
     "tests/test_localization.py",
-    "tests/test_public_api.py"
+    "tests/test_public_api.py",
+    "tests/test_conversions.py"
   ],
   "python_runtime": {
     "repository": "parsanol/parsanol-python",

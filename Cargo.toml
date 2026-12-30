@@ -12,7 +12,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 pyo3 = { version = "0.30", features = ["extension-module", "abi3-py39"] }
-unitsml-rs = { git = "https://github.com/unitsml/unitsml-rs", rev = "cdfbcc3087f271d8723b3c3d1e4764860601e570" }
+unitsml-rs = { git = "https://github.com/unitsml/unitsml-rs", rev = "b2563d9364dfea3655f1ec620f9c899546f9783c" }
 serde_json = "1"
 
 [profile.release]

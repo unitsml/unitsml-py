@@ -44,8 +44,8 @@ platform wheels bundle their compiled PyO3 extensions (abi3).
 `evaluate` accepts a request mapping. Textual operands use the installed
 AsciiUnits parser; structural operands may supply a `model` or resolved
 `terms` directly, and an optional `register` supplies caller conversion
-overrides. It returns the native value mapping on success and raises a
-typed error on refusal:
+overrides. A `convert` request may also carry an `equivalence`. It returns
+the native value mapping on success and raises a typed error on refusal:
 
 | Error class | Meaning |
 |---|---|
@@ -53,11 +53,26 @@ typed error on refusal:
 | `EvaluationError` | Typed refusal of the requested operation. |
 | `IndeterminateError` | The result is indeterminate (for example division by zero). |
 | `ResourceLimitError` | Subclass of `EvaluationError`: the native arithmetic budget was reached. |
+| `UcumError` | Subclass of `EvaluationError`: the requested UCUM code or expression was refused. |
 | `NativeRuntimeError` | The native extension or its reply could not be used. |
 
-`convert(value, source, target)` is a small typed helper for the common
-textual conversion call; it is a thin wrapper over `evaluate` and returns
-the same value mapping.
+`convert(value, source, target, equivalence=None)` is a small typed helper for
+the common textual conversion call; it is a thin wrapper over `evaluate` and
+returns the same value mapping. The optional `equivalence` (`spectral`,
+`mass_energy` or `temperature_energy`) enables the cross-dimension equivalency
+relations: `convert("500", "nm", "THz", equivalence="spectral")` gives the
+exact `149896229/250000` THz. Logarithmic level units convert through the same
+path: `convert("0", "dBm", "W")` gives `1/1000` W, and a level whose power is
+not exact raises `EvaluationError` with code `inexact_power`. Levels such as
+`dBW`, `dBV` and `dBuV` that the installed AsciiUnits grammar does not parse
+as expressions can be named directly as `terms` in `evaluate`.
+
+`to_ucum(expression)` encodes an AsciiUnits unit expression as its UCUM code
+string (`to_ucum("kg*m/s^2") == "kg.m.s-2"`), and `from_ucum(code)` decodes a
+UCUM code into the native parsed result mapping (`{"terms": [...]}`), resolved
+against the installed UnitsDB data. UCUM refusals (a unit, prefix or exponent
+without a UCUM spelling, an unknown UCUM atom, or an empty or malformed code)
+raise `UcumError`, an `EvaluationError` subclass with code `ucum_error`.
 
 ### `evaluate_wire(request)` — the low-level wire ABI
 
@@ -78,12 +93,14 @@ unusable (a panic, invalid JSON or an invalid envelope). `evaluate` is the
 typed wrapper over this ABI.
 
 The wire operations are `identify`, `resolve`, `convert`, `add`,
-`subtract`, `multiply`, `divide`, `scale`, `divide_by`, `compare` and
-`ratio`. Numeric fields are exact strings; a request may carry `left`,
-`right`, `scalar` and `register`. The wire ABI takes structural operands
-(`model` or `terms`); the `evaluate` wrapper resolves an `expression`
-operand through the installed AsciiUnits parser before sending the request.
-AsciiUnits refusals preserve their UTF-8 byte offsets on
+`subtract`, `multiply`, `divide`, `scale`, `divide_by`, `compare`, `ratio`,
+`to_ucum` and `from_ucum`. Numeric fields are exact strings; a request may
+carry `left`, `right`, `scalar`, `register`, `code` and, on `convert`, an
+optional `equivalence`. The wire ABI takes structural operands (`model` or
+`terms`); the `evaluate` wrapper resolves an `expression` operand through the
+installed AsciiUnits parser before sending the request. `to_ucum` returns the
+UCUM code as its string value; `from_ucum` reads `code` and returns the
+`terms` mapping. AsciiUnits refusals preserve their UTF-8 byte offsets on
 `ParseError.byte_offset`.
 
 ## Support matrix
@@ -101,18 +118,22 @@ and unitsml-ts do, and the record names the selected generation.
 |---|---|---|---|
 | Exact evaluation and arithmetic wire operations (`evaluate` / `evaluate_wire`) | Yes | Yes | Yes |
 | Textual unit expressions (AsciiUnits edition-2 grammar) | Yes (`asciiunits`) | Yes | Yes |
-| Conversion corpus rows needing no caller definition | 9 of 41 executed | Yes | Yes |
+| Conversion corpus rows needing no caller definition (including equivalence conversions and equivalence refusals) | 25 of 41 executed | Yes | Yes |
+| Equivalency conversions (`equivalence` on `convert`: `spectral`, `mass_energy`, `temperature_energy`) | Yes | Yes | Yes |
+| Logarithmic level conversions (e.g. `dBm`, `dBW`, `dBV`; through `convert` / `evaluate`) | Yes | Yes | Yes |
+| UCUM codes (`to_ucum`, `from_ucum`) | Yes | Yes | Yes |
 | Renderers: UnitsML XML, MathML, LaTeX, AsciiMath, Unicode, HTML | **No** — 0 of 93 render rows executed | Yes | Yes |
-| Caller-supplied conversion definitions, equivalence conversions, definition execution, initialUnit resolution, typed conversion-XML refusals | **No** — 32 of 41 conversion rows unsupported | Yes | Yes |
+| Caller-supplied conversion definitions, definition execution, initialUnit resolution, typed conversion-XML refusals | **No** — 16 of 41 conversion rows unsupported | Yes | Yes |
 | Localized display names and expression formatting (`unitsml.localization`, `unitsdb-locale` corpus) | Yes | Yes (via unitsdb-locale) | Yes (via unitsml/localization) |
 
-The 32 unsupported conversion rows are counted by family in
+The 16 unsupported conversion rows are counted by family in
 `ci/testsuite-replay.json` (`convert-with-caller-definition` 3,
 `difference-with-caller-definition` 1, `definition` 4, `resolve` 3,
-`error` 5, `convert-with-equivalence` 12, `error-with-equivalence` 4);
-the 93 render rows are `render` 91 and `ruby_error` 2. The
-Python wheel exposes only the conversion/evaluation wire calls. No renderer
-is emulated or faked in Python; renderer support is tracked as a follow-up
+`error` 5); the 93 render rows are `render` 91 and `ruby_error` 2. The
+Python wheel exposes only the evaluation/conversion wire calls, including
+equivalency and UCUM encoding/decoding; logarithmic level units convert
+through the same `convert` and `resolve` paths. No renderer is emulated or
+faked in Python; renderer support is tracked as a follow-up
 in the audit issue for this package. `unitsml.localization` is separate
 from those renderers: it renders localized names and expressions from the
 `unitsdb-locale` conformance corpus and does not provide UnitsML XML,

@@ -7,10 +7,13 @@ EXPECTED_EXPORTS = {
     "EvaluationError",
     "IndeterminateError",
     "ResourceLimitError",
+    "UcumError",
     "NativeRuntimeError",
     "convert",
     "evaluate",
     "evaluate_wire",
+    "to_ucum",
+    "from_ucum",
 }
 
 
@@ -29,6 +32,7 @@ class PublicApiTests(unittest.TestCase):
         self.assertTrue(issubclass(unitsml.EvaluationError, unitsml.UnitsMLError))
         self.assertTrue(issubclass(unitsml.IndeterminateError, unitsml.UnitsMLError))
         self.assertTrue(issubclass(unitsml.ResourceLimitError, unitsml.EvaluationError))
+        self.assertTrue(issubclass(unitsml.UcumError, unitsml.EvaluationError))
         self.assertTrue(issubclass(unitsml.NativeRuntimeError, unitsml.UnitsMLError))
 
     def test_evaluate_wire_returns_the_complete_envelope(self):
