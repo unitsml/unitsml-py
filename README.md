@@ -147,6 +147,12 @@ Missing render data or a MathML serialization refusal raises `RenderError`, an
 malformed model, or an unknown extras/options key raises `EvaluationError`
 with code `invalid_request`.
 
+The extension is built with default Cargo features (`render`), so every
+published wheel except `manylinux2014` i686 includes the renderers. That one
+wheel is built with `--no-default-features` because `mml-rs` 0.1.1 exceeds the
+address space of the 32-bit rustc that builds it; there `render` and the
+`to_*` helpers raise `EvaluationError` with code `invalid_request`.
+
 ### `evaluate_wire(request)` — the low-level wire ABI
 
 `evaluate_wire` accepts JSON text (`str`) or UTF-8 `bytes` and sends the
