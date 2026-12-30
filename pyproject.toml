@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "unitsml"
-version = "0.1.1"
+version = "0.1.2"
 description = "Exact native UnitsML quantity operations"
 requires-python = ">=3.9"
 license = {file = "LICENSE.md"}
