@@ -148,6 +148,50 @@ only; both UnitsML (`u:meter`) and UnitsDB (`NISTu1`) identifiers resolve to
 the UnitsML identity (`u:meter`, `p:kilo`). Pass a corpus with
 `Localization.from_path(...)` or `UNITSDB_LOCALE_CORPUS`.
 
+## Benchmarks
+
+`scripts/benchmark_unitsml.py` is the reproducible benchmark: cold start,
+then throughput and memory footprint over a fixed 10-operation corpus per
+row. One round is one pass over a row's corpus, so the default 1000 rounds
+is 10_000 operations per row. Every run prints the versions and the hardware
+it measured with — compare numbers within one environment only.
+
+```sh
+python scripts/benchmark_unitsml.py [rounds]
+```
+
+The rows cover what the Python wheel exposes: process and import start-up,
+`asciiunits.parse`, canonical, equivalence and logarithmic conversions
+(logarithmic levels in both the expression and the structural-term form),
+`to_ucum`/`from_ucum`, and `unitsml.localization` display names, formatting
+and expression formatting. There is no renderer row: the wheel exposes no
+renderer (see the support matrix above). Each row prints current and peak
+RSS; the localization rows include the loaded conformance corpus.
+
+The localization rows need the unitsdb-locale conformance corpus. Pass it
+with `--locale-corpus` or set `UNITSDB_LOCALE_CORPUS`; a `manifest.json`
+beside the corpus is checked against the corpus sha256 before running.
+
+```sh
+python scripts/benchmark_unitsml.py --locale-corpus \
+  ../unitsdb-locale/conformance/index.json
+```
+
+The `benchmarks` workflow runs it nightly and on dispatch (informational,
+never a gate), plus on a pull request that touches the benchmark. It builds
+the wheel and the pinned `asciiunits` sibling the same way `ci.yml` does,
+fetches the unitsdb-locale conformance corpus at the commit recorded in
+`python/unitsml/provenance.json` (`unitsdb_locale_commit`), verifies it
+against its manifest, runs the benchmark and writes the full output to the
+job summary.
+
+Each run's output — versions, source revisions, hardware, cold start and the
+throughput table — is the published record; the latest `benchmarks` run's
+job summary holds the current numbers. Quote a hosted run, not a local
+machine: a shared or loaded machine is not comparable (the localization
+corpus load alone ranged from about 4 s to over a minute while other builds
+ran).
+
 ## Provenance and dependency pins
 
 `ci/native-source.json` is the single canonical provenance manifest: it

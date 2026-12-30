@@ -1,0 +1,96 @@
+name: Benchmarks
+
+# Informational only (unitsml-py#32), never a gate: runs the reproducible
+# benchmark nightly and on dispatch, plus on a pull request that touches the
+# benchmark itself. The log and the job summary carry the versions, hardware
+# and numbers; README.md documents the commands and the published record.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "45 4 * * *"
+  pull_request:
+    paths:
+      - ".github/workflows/benchmarks.yml"
+      - "scripts/benchmark_unitsml.py"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: benchmarks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  benchmark:
+    name: Benchmark (ubuntu-latest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Resolve the pinned sibling asciiunits revision
+        id: pins
+        shell: bash
+        run: |
+          python_bin=$(command -v python3 || command -v python)
+          revision=$("$python_bin" -c 'import json; print(json.load(open("ci/native-source.json"))["native"]["deps"]["asciiunits"]["revision"])')
+          echo "asciiunits_revision=$revision" >> "$GITHUB_OUTPUT"
+      - name: Checkout the sibling asciiunits runtime
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: unitsml/asciiunits-py
+          ref: ${{ steps.pins.outputs.asciiunits_revision }}
+          path: asciiunits-py
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: '1.95.0'
+      - name: Build the sibling asciiunits wheel and this wheel
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "maturin>=1.5,<2.0"
+          python -m maturin build --release --locked --out dist --manifest-path asciiunits-py/Cargo.toml
+          python -m maturin build --release --locked --out dist
+      - name: Install the wheel and its pinned siblings
+        run: python -m pip install --find-links dist dist/unitsml-*.whl
+      - name: Fetch the pinned unitsdb-locale conformance corpus
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          from urllib.request import urlopen
+
+          provenance = json.loads(Path("python/unitsml/provenance.json").read_text(encoding="utf-8"))
+          commit = provenance["unitsdb_locale_commit"]
+          base = f"https://raw.githubusercontent.com/unitsml/unitsdb-locale/{commit}/conformance"
+          target = Path(os.environ["RUNNER_TEMP"]) / "unitsdb-locale-corpus"
+          target.mkdir(parents=True, exist_ok=True)
+          for name in ("index.json", "manifest.json"):
+              with urlopen(f"{base}/{name}") as response:
+                  (target / name).write_bytes(response.read())
+          manifest = json.loads((target / "manifest.json").read_text(encoding="utf-8"))
+          digest = hashlib.sha256((target / "index.json").read_bytes()).hexdigest()
+          if digest != manifest["sha256"]:
+              raise SystemExit(f"corpus sha256 {digest} does not match manifest {manifest['sha256']}")
+          print(f"unitsdb-locale corpus {manifest['corpus_version']} sha256 {digest} at {commit}")
+          PY
+      - name: Benchmark
+        run: |
+          python scripts/benchmark_unitsml.py \
+            --locale-corpus "$RUNNER_TEMP/unitsdb-locale-corpus/index.json" \
+            | tee "$RUNNER_TEMP/benchmark.txt"
+          {
+            echo '### unitsml-py benchmark'
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/benchmark.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
