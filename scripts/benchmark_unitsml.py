@@ -93,8 +93,8 @@ def _convert_request(value, source_terms, target_terms):
     }
 
 
-# Level units such as dBW, dBV and dBuV that the AsciiUnits grammar does not
-# parse as expressions are named directly as structural terms.
+# Level units such as dBW, dBV and dBuV are sent as structural terms; the
+# benchmark drives the wire ABI directly.
 LOGARITHMIC_TERMS = (
     _convert_request("0", [{"unit": "dBW"}], [{"unit": "dBm"}]),
     _convert_request("30", [{"unit": "dBm"}], [{"unit": "dBW"}]),

@@ -5,6 +5,6 @@
   "native_source_commit": "0e807bbf12c217994430f1db8a2fa68fcdfeabbb",
   "unitsdb_rs_commit": "9c7b211a4d8cd67609a8e348ac8229ca8983deb1",
   "unitsdb_locale_commit": "e253f88e7f16cef677770fb2330bd58f076e73a1",
-  "asciiunits_dependency": "asciiunits==0.1.1",
+  "asciiunits_dependency": "asciiunits==0.1.2",
   "unitsdb_locale_dependency": "unitsdb-locale==0.1.4"
 }
