@@ -19,3 +19,11 @@ serde_json = "1"
 opt-level = 3
 lto = true
 codegen-units = 1
+
+# unitsdb-locale embeds its conformance corpus (~95 MiB) with include_str!.
+# Optimizing it in the 32-bit rustc process of the manylinux2014_i686 build
+# exhausts the address space; the crate is not on the wheel's evaluation
+# path, so compile it unoptimized with split codegen.
+[profile.release.package.unitsdb-locale]
+opt-level = 0
+codegen-units = 16
