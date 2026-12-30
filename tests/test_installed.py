@@ -137,10 +137,11 @@ class InstalledQuantityTests(unittest.TestCase):
         self.assertEqual(run("resolve", operand("1", "m"))["magnitude"], "1")
 
     def test_known_identity_without_conversion(self):
-        left = operand("2", terms=[{"unit": "NISTu230"}])
+        # Octave has no UnitsDB conversion; UnitsDB v2.2.10 gave cwt (US) one.
+        left = operand("2", terms=[{"unit": "NISTu383"}])
         self.assertEqual(run("identify", left), {
             "magnitude": "2",
-            "terms": [{"unit": "NISTu230", "prefix": None, "power": "1"}],
+            "terms": [{"unit": "NISTu383", "prefix": None, "power": "1"}],
         })
         with self.assertRaises(unitsml.EvaluationError) as failure:
             run("resolve", left)

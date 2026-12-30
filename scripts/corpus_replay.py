@@ -11,12 +11,15 @@ record names the generations present in the checkout, and that each corpus
 file matches the recorded SHA-256, git blob id and row count.
 
 corpora/conversions: every ``convert`` and ``difference`` row that needs no
-caller-supplied conversion definition and names no equivalence runs through
-``unitsml.evaluate`` (``convert`` and ``subtract`` operations). The result is
-compared as an exact rational: the reduced ``numerator/denominator`` text of
-the native magnitude must equal that of the Ruby expected decimal. Rows that
-need caller-supplied conversion definitions, an equivalence conversion (the
-``equivalence`` request key), definition execution, initialUnit resolution or
+caller-supplied conversion definition runs through ``unitsml.evaluate``
+(``convert`` and ``subtract`` operations), including convert rows carrying the
+optional ``equivalence`` request key (``spectral``, ``mass_energy`` or
+``temperature_energy``). The result is compared as an exact rational: the
+reduced ``numerator/denominator`` text of the native magnitude must equal that
+of the Ruby expected decimal. The equivalence refusal rows run the same
+request path and must raise the typed ``EvaluationError`` carrying the
+expected native code and diagnostic text. Rows that need caller-supplied
+conversion definitions, definition execution, initialUnit resolution or
 typed-refusal checks of conversion XML have no counterpart in this package's
 API; they are counted per family, not skipped silently, and the counts must
 equal the record.
@@ -153,22 +156,60 @@ def classify_conversion(row: dict) -> str | None:
     kind = row["kind"]
     if kind not in ("convert", "difference", "definition", "resolve", "error"):
         raise ReplayError(f"{row['id']}: unknown conversion kind {kind!r}")
-    if row.get("equivalence"):
-        return f"{kind}-with-equivalence"
-    if kind in ("convert", "difference"):
-        if row.get("definitions") or row.get("document_units"):
-            return f"{kind}-with-caller-definition"
-        return None
-    return kind
+    if kind in ("definition", "resolve"):
+        return kind
+    if kind == "error" and not row.get("equivalence"):
+        return kind
+    if kind in ("convert", "difference") and (row.get("definitions") or row.get("document_units")):
+        return f"{kind}-with-caller-definition"
+    return None
 
 
 def ratio_text(value) -> str:
-    fraction = Fraction(Decimal(value)) if not isinstance(value, Fraction) else value
+    if isinstance(value, Fraction):
+        fraction = value
+    elif "/" in value:
+        fraction = Fraction(value)
+    else:
+        fraction = Fraction(Decimal(value))
     return f"{fraction.numerator}/{fraction.denominator}"
 
 
 def exact_ratio(text: str) -> str:
     return text if "/" in text else text + "/1"
+
+
+EQUIVALENCE_ERROR_CODES = {
+    "err-equivalence-unrelated-pair": "equivalence_mismatch",
+    "err-equivalence-unclassifiable-dimension": "unclassifiable_dimension",
+    "err-equivalence-unknown-name": "unknown_equivalence",
+    "err-equivalence-refuses-difference": "equivalence_difference",
+}
+
+
+def equivalence_error_code(row_id: str) -> str:
+    """The wire error code an equivalence error row reports."""
+    try:
+        return EQUIVALENCE_ERROR_CODES[row_id]
+    except KeyError:
+        raise ReplayError(f"{row_id}: unlisted equivalence error row") from None
+
+
+def matches_pattern(detail: str, pattern: str) -> bool:
+    """Match a corpus ``matches`` pattern: literal parts separated by ``.*``.
+
+    The regex escape ``\\*`` is read as a literal asterisk, as in the
+    unitsml-rs testsuite replay.
+    """
+    rest = detail
+    for part in pattern.replace("\\*", "*").split(".*"):
+        if not part:
+            continue
+        index = rest.find(part)
+        if index < 0:
+            return False
+        rest = rest[index + len(part):]
+    return True
 
 
 def execute(unitsml, row: dict) -> str:
@@ -177,8 +218,11 @@ def execute(unitsml, row: dict) -> str:
         return {"value": value, "expression": expression}
 
     if row["kind"] == "convert":
-        result = unitsml.evaluate({"op": "convert", "left": operand(row["value"], row["unit_expression"]),
-                                   "right": {"expression": row["target"]}})
+        request = {"op": "convert", "left": operand(row["value"], row["unit_expression"]),
+                   "right": {"expression": row["target"]}}
+        if row.get("equivalence"):
+            request["equivalence"] = row["equivalence"]
+        result = unitsml.evaluate(request)
     else:
         difference = unitsml.evaluate({"op": "subtract", "left": operand(row["value"], row["unit_expression"]),
                                        "right": operand(row["other_value"], row["other_unit_expression"])})
@@ -188,6 +232,34 @@ def execute(unitsml, row: dict) -> str:
                      "difference": difference["scale"] == "difference"},
             "right": {"expression": row["target"]}})
     return exact_ratio(result["magnitude"])
+
+
+def execute_refusal(unitsml, row: dict) -> str | None:
+    """Run one equivalence error row; return None when it refuses as recorded.
+
+    A non-None string describes the mismatch otherwise.
+    """
+    left = {"value": row["value"], "expression": row["unit_expression"]}
+    if row["id"] == "err-equivalence-refuses-difference":
+        difference = unitsml.evaluate({
+            "op": "subtract",
+            "left": left,
+            "right": {"value": row["other_value"], "expression": row["other_unit_expression"]},
+        })
+        left = {"value": difference["magnitude"], "terms": difference["terms"],
+                "difference": difference["scale"] == "difference"}
+    request = {"op": "convert", "left": left, "right": {"expression": row["target"]},
+               "equivalence": row["equivalence"]}
+    expected = equivalence_error_code(row["id"])
+    try:
+        unitsml.evaluate(request)
+    except unitsml.EvaluationError as refusal:
+        if refusal.code != expected:
+            return f"expected {expected}, got {refusal.code}"
+        if not matches_pattern(refusal.detail or "", row["matches"]):
+            return f"{refusal.detail!r} does not match {row['matches']!r}"
+        return None
+    return "row was accepted, expected a refusal"
 
 
 def replay(selection: dict, record: dict, corpora: dict, unitsml) -> dict:
@@ -213,12 +285,26 @@ def replay(selection: dict, record: dict, corpora: dict, unitsml) -> dict:
             report["rows"].append({"file": conversions_path, "id": row["id"],
                                    "status": "unsupported", "family": family})
             continue
+        executed.append(row["id"])
+        if row["kind"] == "error":
+            try:
+                problem = execute_refusal(unitsml, row)
+            except Exception as error:  # a crash here is a failed row, never a skip
+                problem = f"{type(error).__name__}: {error}"
+            status = "pass" if problem is None else "fail"
+            if status == "fail":
+                failures.append(f"{row['id']}: {problem}")
+            report["rows"].append({"file": conversions_path, "id": row["id"], "status": status,
+                                   "kind": "refusal",
+                                   "expected": {"code": equivalence_error_code(row["id"]),
+                                                "matches": row["matches"]},
+                                   "actual": problem or "refused"})
+            continue
         want = ratio_text(row["expected"])
         try:
             got = execute(unitsml, row)
         except Exception as error:  # a refusal here is a failed row, never a skip
             got = f"{type(error).__name__}: {error}"
-        executed.append(row["id"])
         status = "pass" if got == want else "fail"
         if status == "fail":
             failures.append(f"{row['id']}: expected {want}, got {got}")

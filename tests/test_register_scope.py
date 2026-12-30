@@ -22,7 +22,7 @@ class InstalledRegisterScopeTests(unittest.TestCase):
     def test_vectors_follow_the_ruby_reference(self):
         self.assertEqual(VECTORS["profile"], "unitsml-register-scope/v1")
         self.assertEqual([case["id"] for case in VECTORS["cases"]],
-                         ["register-direct-lb", "register-chained-cwt-us-refused"])
+                         ["register-direct-lb", "register-chained-cwt-us-canonical"])
         for case in VECTORS["cases"]:
             with self.subTest(case=case["id"]):
                 expected = case["ruby"]

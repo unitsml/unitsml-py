@@ -6,15 +6,22 @@
     "api": "Unitsml::Conversion.with_register(register) { Unitsml::Quantity.new(value:, unit:).convert_to(target) }",
     "unitsdb": {
       "repository": "unitsml/unitsdb",
-      "commit": "b0b4315fc5b53f6caa0a1edb94707b4f13223b38",
-      "tree": "c57eb0ae330b051e6ea7909aeabe0a89b77707ed",
-      "units_yaml_sha256": "aac53ed54cb38632d6bdc942022261bf8a369d8e3630d39ecce2567aadb745bd"
+      "tag": "v2.2.10",
+      "commit": "351ec628f3227f96d108bca478e51f4308b46a6b",
+      "tree": "59072513991dc451631a6e2ecea3c398030a1b01",
+      "units_yaml_sha256": "c3ef6732c1615fc86ccc8e9e9fdfef6978cd0828a9709ffe85937c826655273e"
     }
   },
   "native": {
     "repository": "unitsml/unitsml-rs",
-    "commit": "14c17076b7199940acaf9ce1f0272f3808b389bd",
-    "change": "87c97eb2971df85fb568ec354ac15c809594ab97"
+    "commit": "b2563d9364dfea3655f1ec620f9c899546f9783c",
+    "change": "87c97eb2971df85fb568ec354ac15c809594ab97",
+    "unitsdb": {
+      "repository": "unitsml/unitsdb-rs",
+      "commit": "9c7b211a4d8cd67609a8e348ac8229ca8983deb1",
+      "dataset": "UnitsDB v2.2.10"
+    },
+    "note": "UnitsDB v2.2.10 gives the pound (NISTu201) a canonical conversion. The chained hundredweight (NISTu230) now converts through its root_units at the UnitsDB canonical factor; a caller registration for the pound still reaches only the directly named unit (unitsml-rs tests/register_scope.rs)."
   },
   "cases": [
     {
@@ -25,7 +32,7 @@
           "dimensions": {
             "Mass": "1"
           },
-          "factor": "0.45359237"
+          "factor": "0.4535923701"
         }
       ],
       "value": "2",
@@ -34,19 +41,19 @@
       "target": "kg",
       "ruby": {
         "outcome": "ok",
-        "converted_value": "45359237/50000000",
+        "converted_value": "4535923701/5000000000",
         "converted_unit": "kg"
       }
     },
     {
-      "id": "register-chained-cwt-us-refused",
+      "id": "register-chained-cwt-us-canonical",
       "register": [
         {
           "unit": "NISTu201",
           "dimensions": {
             "Mass": "1"
           },
-          "factor": "0.45359237"
+          "factor": "0.4535923701"
         }
       ],
       "value": "2",
@@ -54,11 +61,10 @@
       "ruby_unit": "cwt (US)",
       "target": "kg",
       "ruby": {
-        "outcome": "error",
-        "error_class": "Unitsml::Errors::ConversionError",
-        "message": "no canonical conversion path for \"lb\""
-      },
-      "native_code": "missing_conversion"
+        "outcome": "ok",
+        "converted_value": "45359237/500000",
+        "converted_unit": "kg"
+      }
     }
   ]
 }

@@ -11,7 +11,8 @@ from ._native import (
 
 __all__ = [
     "UnitsMLError", "EvaluationError", "IndeterminateError", "ResourceLimitError",
-    "NativeRuntimeError", "convert", "evaluate", "evaluate_wire",
+    "UcumError", "NativeRuntimeError", "convert", "evaluate", "evaluate_wire",
+    "to_ucum", "from_ucum",
 ]
 
 
@@ -36,6 +37,10 @@ class IndeterminateError(UnitsMLError):
 
 class ResourceLimitError(EvaluationError):
     """The native arithmetic budget was reached."""
+
+
+class UcumError(EvaluationError):
+    """The requested UCUM encoding or decoding was refused."""
 
 
 class NativeRuntimeError(UnitsMLError):
@@ -107,24 +112,58 @@ def evaluate(request):
         raise IndeterminateError(outcome, error)
     if error["code"] == "resource_limit":
         raise ResourceLimitError(outcome, error)
+    if error["code"] == "ucum_error":
+        raise UcumError(outcome, error)
     raise EvaluationError(outcome, error)
 
 
-def convert(value, source, target):
+def convert(value, source, target, equivalence=None):
     """Convert ``value`` from the unit expression ``source`` to ``target``.
 
     A thin wrapper over :func:`evaluate` for the common conversion call: the
     value and both unit expressions are textual, and the result is the same
     value mapping ``evaluate`` returns (exact rational ``magnitude``, resolved
     ``terms``, ``dimensions``, ``dimension_id`` and ``scale``).
+
+    The optional ``equivalence`` (``spectral``, ``mass_energy`` or
+    ``temperature_energy``) enables the cross-dimension equivalency relations.
+    Logarithmic level units such as ``dBm`` convert through the same call.
     """
     for name, text in (("source", source), ("target", target)):
         if not isinstance(text, str):
             raise TypeError(f"UnitsML {name} unit expression must be str")
     if not isinstance(value, (str, int)) or isinstance(value, bool):
         raise TypeError("UnitsML value must be an exact str or int")
-    return evaluate({
+    if equivalence is not None and not isinstance(equivalence, str):
+        raise TypeError("UnitsML equivalence must be str or None")
+    request = {
         "op": "convert",
         "left": {"value": str(value), "expression": source},
         "right": {"expression": target},
-    })
+    }
+    if equivalence is not None:
+        request["equivalence"] = equivalence
+    return evaluate(request)
+
+
+def to_ucum(expression):
+    """Encode the AsciiUnits unit ``expression`` as a UCUM code string.
+
+    A unit, prefix or exponent without a UCUM spelling raises
+    :class:`UcumError`, an :class:`EvaluationError` with code ``ucum_error``.
+    """
+    if not isinstance(expression, str):
+        raise TypeError("UnitsML unit expression must be str")
+    return evaluate({"op": "to_ucum", "left": {"expression": expression}})
+
+
+def from_ucum(code):
+    """Decode the UCUM ``code`` into the native parsed result mapping.
+
+    The value mapping carries the ``terms`` resolved against the installed
+    UnitsDB data. An unknown atom, malformed code or code without a UnitsML
+    spelling raises :class:`UcumError`.
+    """
+    if not isinstance(code, str):
+        raise TypeError("UnitsML UCUM code must be str")
+    return evaluate({"op": "from_ucum", "code": code})
