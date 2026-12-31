@@ -13,7 +13,7 @@ class InstalledDependencyPinTests(unittest.TestCase):
     def test_asciiunits_native_build(self):
         info = json.loads(files("asciiunits").joinpath("provenance.json").read_bytes())
         self.assertEqual(info["binding"], "pyo3")
-        self.assertEqual(info["native_source_commit"], "eb296d31353c65ce888d1477b620527e0af5c459")
+        self.assertEqual(info["native_source_commit"], "c09fd8cb3afcfd31223200ff4bdca81c15064b26")
         self.assertEqual(info["parsanol"], "1.5.9")
         self.assertEqual(asciiunits_native.abi_version(), 1)
 
@@ -23,15 +23,15 @@ class InstalledDependencyPinTests(unittest.TestCase):
         # unitsml/asciiunits head.
         info = json.loads(files("asciiunits").joinpath("provenance.json").read_bytes())
         self.assertEqual(info["artifact_repository"], "unitsml/asciiunits")
-        self.assertEqual(info["artifact_source"], "9521ffc8579c3e3e5162b6bb8f015b92bb277891")
+        self.assertEqual(info["artifact_source"], "fda74f6562ff5300fcff45fbb5f45637a999b31a")
         self.assertEqual(info["artifact_checksum"],
-                         "sha256:b0285e504b050b6854b6f73ba598bb1d820c5914bf5cff9c800ddabb63aeafcb")
+                         "sha256:0c9e939cb83b15f44654c603e05f0faefb547d32bfd73f9151b46f8dabf80aaf")
 
     def test_unitsml_native_build(self):
         info = json.loads(files("unitsml").joinpath("provenance.json").read_bytes())
         self.assertEqual(info["binding"], "pyo3")
-        self.assertEqual(info["native_source_commit"], "f1fae82e1d7cbf16587def8ff5313abab95801c2")
-        self.assertEqual(info["unitsdb_rs_commit"], "2618afae202df4597840f3db1085b0cf5678f6a5")
+        self.assertEqual(info["native_source_commit"], "ed3d298e20d89ac0a92df0002f5bd8b0df788370")
+        self.assertEqual(info["unitsdb_rs_commit"], "3c67248f9e79f8b6fa3897d0250396fce078324e")
         self.assertEqual(unitsml_native.abi_version(), 1)
 
     def test_unitsml_pins_match_installed_metadata(self):
