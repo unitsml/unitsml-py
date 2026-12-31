@@ -291,7 +291,7 @@ asciiunits-py revision from `ci/native-source.json` rather than copying the
 SHA.
 
 `pyproject.toml` pins exact sibling versions: `asciiunits==0.1.2` and
-`unitsdb-locale==0.1.4`. The exact pins keep the installed sibling runtime
+`unitsdb-locale==0.1.6`. The exact pins keep the installed sibling runtime
 in step with the provenance record, so a sibling patch requires a
 coordinated unitsml-py release. A compatible-range policy (for example
 `asciiunits~=0.1` or `>=0.1,<0.2`) would decouple releases at the cost of

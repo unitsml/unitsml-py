@@ -8,14 +8,14 @@
     "binding": "maturin",
     "repository": "unitsml/unitsml-rs",
     "local": "workspace/units-native/unitsml-rs",
-    "revision": "79c9c5cdcb8d584855ba9a1ad6500d51cffc6403",
+    "revision": "f1fae82e1d7cbf16587def8ff5313abab95801c2",
     "public": true,
     "deps": {
       "unitsdb_rs": {
         "repository": "unitsml/unitsdb-rs",
-        "revision": "9c7b211a4d8cd67609a8e348ac8229ca8983deb1",
+        "revision": "2618afae202df4597840f3db1085b0cf5678f6a5",
         "public": true,
-        "note": "Cargo git dependency of unitsml-rs, locked in its Cargo.lock; bundles the UnitsDB v2.2.10 projection (schema 2.3.0) produced by unitsml/unitsdb-ts at commit 8de5233aa09a0ef98397460f1d1b2f546cb1f990"
+        "note": "Crates.io dependency of unitsml-rs 0.1.1 (unitsdb-rs =0.1.1); bundles the UnitsDB v2.2.10 projection (schema 2.3.0) produced by unitsml/unitsdb-ts at commit 8de5233aa09a0ef98397460f1d1b2f546cb1f990"
       },
       "asciiunits": {
         "repository": "unitsml/asciiunits-py",
@@ -33,7 +33,7 @@
       }
     },
     "runtime_wheels": [
-      "unitsdb-locale==0.1.4"
+      "unitsdb-locale==0.1.6"
     ]
   },
   "data": null,

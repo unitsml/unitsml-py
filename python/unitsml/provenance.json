@@ -2,9 +2,9 @@
   "abi_version": 1,
   "binding": "pyo3",
   "native_repository": "unitsml/unitsml-rs",
-  "native_source_commit": "79c9c5cdcb8d584855ba9a1ad6500d51cffc6403",
-  "unitsdb_rs_commit": "9c7b211a4d8cd67609a8e348ac8229ca8983deb1",
-  "unitsdb_locale_commit": "e253f88e7f16cef677770fb2330bd58f076e73a1",
+  "native_source_commit": "f1fae82e1d7cbf16587def8ff5313abab95801c2",
+  "unitsdb_rs_commit": "2618afae202df4597840f3db1085b0cf5678f6a5",
+  "unitsdb_locale_commit": "3d398da9091f278d9e1a621309bf89173fb5f0a6",
   "asciiunits_dependency": "asciiunits==0.1.2",
-  "unitsdb_locale_dependency": "unitsdb-locale==0.1.4"
+  "unitsdb_locale_dependency": "unitsdb-locale==0.1.6"
 }
