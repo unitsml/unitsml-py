@@ -21,6 +21,15 @@
       "executed_ids_sha256": "9e460fb7a3056b3f4833ab4516455cf95d58abeeef339fdef96e7c02e890ef66",
       "skipped": {},
       "unsupported": {}
+    },
+    "corpora/ucum/expected-ucum.json": {
+      "sha256": "86882087abe932f18b4582efa9de5198ffc87d727db0978e6640100acb9ba444",
+      "git_blob": "a1fb9ff69638fc1319d2e36d3d35b6676a2fe86d",
+      "rows": 32,
+      "executed": 32,
+      "executed_ids_sha256": "dc4e223988d49b1467dd6db8c06058d4ab104c1b7d8cf626830b29bcfb7865b4",
+      "skipped": {},
+      "unsupported": {}
     }
   }
 }
