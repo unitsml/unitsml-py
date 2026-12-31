@@ -8,18 +8,18 @@
     "binding": "maturin",
     "repository": "unitsml/unitsml-rs",
     "local": "workspace/units-native/unitsml-rs",
-    "revision": "f1fae82e1d7cbf16587def8ff5313abab95801c2",
+    "revision": "ed3d298e20d89ac0a92df0002f5bd8b0df788370",
     "public": true,
     "deps": {
       "unitsdb_rs": {
         "repository": "unitsml/unitsdb-rs",
-        "revision": "2618afae202df4597840f3db1085b0cf5678f6a5",
+        "revision": "3c67248f9e79f8b6fa3897d0250396fce078324e",
         "public": true,
-        "note": "Crates.io dependency of unitsml-rs 0.1.1 (unitsdb-rs =0.1.1); bundles the UnitsDB v2.2.10 projection (schema 2.3.0) produced by unitsml/unitsdb-ts at commit 8de5233aa09a0ef98397460f1d1b2f546cb1f990"
+        "note": "Crates.io dependency of unitsml-rs 0.1.2 (unitsdb-rs =0.1.2); bundles the UnitsDB v2.2.12 projection (schema 2.3.0) produced by unitsml/unitsdb-ts at commit dcf498fde11345f8a5059107c54ebf1e24ba5dbd"
       },
       "asciiunits": {
         "repository": "unitsml/asciiunits-py",
-        "revision": "56a855ba637ece1a4ffd284351c5b63a61453880",
+        "revision": "dd720f149445177eab9c05b7c9df72f6fd78a08b",
         "public": true,
         "build_wheel": true,
         "note": "PyO3 sibling wheel providing the installed asciiunits runtime for unitsml's expression parser"
