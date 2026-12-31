@@ -427,16 +427,16 @@ checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 
 [[package]]
 name = "unitsdb-rs"
-version = "0.1.2"
+version = "0.1.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d2c3cb0c1aad0f3160a624e277147dca0d85133e6f0a70ba8242eda73cbcf920"
+checksum = "a4467114d4a8aa9894f1ae30c8fc867b3ff744d14492eff7590b1f09a03b05ef"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "unitsml"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "pyo3",
  "serde_json",
@@ -445,9 +445,9 @@ dependencies = [
 
 [[package]]
 name = "unitsml-rs"
-version = "0.1.2"
+version = "0.1.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "052f2b9761b9230e4288cd615951b5add750cb6e9a445f6eda852bed276fcf3c"
+checksum = "2183d4ac777519b0792586fb9b7c7d0de64a9385275a000796c10cfd3d6bfeb5"
 dependencies = [
  "mml-rs",
  "num-bigint",
