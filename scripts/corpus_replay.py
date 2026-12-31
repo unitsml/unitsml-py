@@ -31,6 +31,12 @@ semantically (entities decoded, whitespace between tags collapsed, attribute
 quoting unified), the other formats exactly. The two frozen ``ruby_error``
 rows are skipped and counted.
 
+corpora/ucum: every ``to_ucum`` row checks the composed code; every
+``from_ucum`` row compares the decoded ``terms`` with the identified terms of
+the expected expression and, when ``round_trip`` is true, encodes them back
+to the code; every ``ucum_error`` row raises ``UcumError`` with code
+``ucum_error`` and a detail matching the row's ``matches`` pattern.
+
 The executed id set must equal the recorded one, and the unsupported and
 skipped counts must equal the record. A per-row report is written to
 .ci-evidence/corpus-replay-report.json.
@@ -56,11 +62,14 @@ EXPECTATION = ROOT / "ci/testsuite-replay.json"
 REPOSITORY = "https://github.com/unitsml/unitsml-testsuite"
 RENDERS_DIR = "corpora/renders"
 CONVERSIONS_DIR = "corpora/conversions"
+UCUM_DIR = "corpora/ucum"
 RENDERS_FILE = "expected-renders.json"
 CONVERSIONS_FILE = "expected-conversions.json"
+UCUM_FILE = "expected-ucum.json"
 CORPORA = (
     ("renders", RENDERS_DIR, RENDERS_FILE),
     ("conversions", CONVERSIONS_DIR, CONVERSIONS_FILE),
+    ("ucum", UCUM_DIR, UCUM_FILE),
 )
 RENDER_FORMATS = ("norm_text", "asciimath", "latex", "html", "unicode", "xml", "mathml")
 SEMANTIC_FORMATS = ("xml", "mathml")
@@ -492,6 +501,43 @@ def replay_renders(unitsml, rows: list, record_path: str, report: dict) -> dict:
             "unsupported": unsupported, "formats": formats, "failures": failures}
 
 
+def replay_to_ucum(unitsml, row: dict) -> str | None:
+    got = unitsml.to_ucum(row["expression"])
+    want = row["expected"]
+    return None if got == want else f"expected {want!r}, got {got!r}"
+
+
+def replay_from_ucum(unitsml, row: dict) -> str | None:
+    decoded = unitsml.from_ucum(row["code"])
+    if not isinstance(decoded, dict) or "terms" not in decoded:
+        return f"from_ucum returned {decoded!r}, expected a terms mapping"
+    identified = unitsml.evaluate({
+        "op": "identify", "left": {"value": "1", "expression": row["expected"]}})
+    if decoded["terms"] != identified["terms"]:
+        return f"terms {decoded['terms']!r} differ from {identified['terms']!r}"
+    if row.get("round_trip"):
+        code = unitsml.evaluate({"op": "to_ucum", "left": {"terms": decoded["terms"]}})
+        if code != row["code"]:
+            return f"round trip expected {row['code']!r}, got {code!r}"
+    return None
+
+
+def replay_ucum_error(unitsml, row: dict) -> str | None:
+    if row["direction"] == "to":
+        call, argument = unitsml.to_ucum, row["expression"]
+    else:
+        call, argument = unitsml.from_ucum, row["code"]
+    try:
+        call(argument)
+    except unitsml.UcumError as error:
+        if error.code != "ucum_error":
+            return f"error code {error.code!r}, expected 'ucum_error'"
+        if not matches_pattern(error.detail, row["matches"]):
+            return f"{error.detail!r} does not match {row['matches']!r}"
+        return None
+    return f"no UcumError raised for {argument!r}"
+
+
 def replay(selection: dict, record: dict, corpora: dict, unitsml) -> dict:
     report = {"commit": record["commit"], "boundaries": {}, "rows": [], "failures": []}
 
@@ -579,6 +625,42 @@ def replay(selection: dict, record: dict, corpora: dict, unitsml) -> dict:
     report["boundaries"][conversions_path] = {"rows": len(rows), "executed": len(executed),
                                               "failed": len(failures), "skipped": dict(skipped),
                                               "unsupported": dict(unsupported)}
+    report["failures"].extend(failures)
+
+    ucum_path = selection["ucum"]
+    rows = corpora[ucum_path]["cases"]
+    expected = record["files"][ucum_path]
+    executed, failures, kinds = [], [], Counter()
+    for row in rows:
+        kind = row["kind"]
+        kinds[kind] += 1
+        executed.append(row["id"])
+        try:
+            if kind == "to_ucum":
+                problem = replay_to_ucum(unitsml, row)
+            elif kind == "from_ucum":
+                problem = replay_from_ucum(unitsml, row)
+            elif kind == "ucum_error":
+                problem = replay_ucum_error(unitsml, row)
+            else:
+                raise ReplayError(f"{row['id']}: unknown ucum kind {kind!r}")
+        except Exception as error:  # a refusal here is a failed row, never a skip
+            problem = f"{type(error).__name__}: {error}"
+        status = "pass" if problem is None else "fail"
+        if status == "fail":
+            failures.append(f"{row['id']}: {problem}")
+        report["rows"].append({"file": ucum_path, "id": row["id"], "status": status,
+                               "kind": kind, "actual": problem or "ok"})
+    digest = sha256("\n".join(sorted(executed)).encode("utf-8"))
+    if (len(executed), digest) != (expected["executed"], expected["executed_ids_sha256"]):
+        raise ReplayError(f"{ucum_path}: executed {len(executed)} rows, digest {digest}; "
+                          f"record says {expected['executed']}, {expected['executed_ids_sha256']}")
+    if expected.get("skipped"):
+        raise ReplayError(f"{ucum_path}: record names skipped rows this replay does not skip")
+    if expected.get("unsupported"):
+        raise ReplayError(f"{ucum_path}: record names unsupported rows this replay executes")
+    report["boundaries"][ucum_path] = {"rows": len(rows), "executed": len(executed),
+                                       "failed": len(failures), "by_kind": dict(kinds)}
     report["failures"].extend(failures)
     return report
 

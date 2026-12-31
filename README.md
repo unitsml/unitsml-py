@@ -211,7 +211,7 @@ and unitsml-ts do, and the record names the selected generation.
 | Conversion corpus rows (exact conversions and differences, equivalence, caller definitions, definition evaluation, `initialUnit` resolution and typed refusals) | 41 of 41 executed | Yes | Yes |
 | Equivalency conversions (`equivalence` on `convert`: `spectral`, `mass_energy`, `temperature_energy`) | Yes | Yes | Yes |
 | Logarithmic level conversions (e.g. `dBm`, `dBW`, `dBV`; through `convert` / `evaluate`) | Yes | Yes | Yes |
-| UCUM codes (`to_ucum`, `from_ucum`) | Yes | Yes | Yes |
+| UCUM codes (`to_ucum`, `from_ucum`) | Yes — 32 of 32 UCUM corpus rows executed | Yes | Yes |
 | Caller-supplied conversion definitions (`definitions`), definition evaluation (`definition`), `initialUnit` resolution (`resolve_initial_unit`), typed conversion-XML refusals | Yes | Yes | Yes |
 | Renderers: UnitsML XML, MathML, LaTeX, AsciiMath, Unicode, HTML, normalized text (`render`, `to_*`) | Yes — 91 of 93 render rows executed (2 frozen `ruby_error` rows skipped) | Yes | Yes |
 | Localized display names and expression formatting (`unitsml.localization`, `unitsdb-locale` corpus) | Yes | Yes (via unitsdb-locale) | Yes (via unitsml/localization) |
@@ -219,7 +219,9 @@ and unitsml-ts do, and the record names the selected generation.
 The conversion corpus executes all 41 rows with no unsupported rows. The
 render corpus replays all 91 `render` rows across all seven formats; the two
 frozen `ruby_error` rows (pre-existing upstream mml rendering failures) are
-skipped and counted in `ci/testsuite-replay.json`. `unitsml.localization` is
+skipped and counted in `ci/testsuite-replay.json`. The UCUM corpus executes
+all 32 rows: 14 `to_ucum` codes, 11 `from_ucum` terms (and the corpus
+round-trip flag) and 7 `ucum_error` refusals matched by pattern. `unitsml.localization` is
 separate from the formula renderers: it renders localized names and
 expressions from the `unitsdb-locale` conformance corpus and does not provide
 UnitsML XML, MathML, LaTeX, AsciiMath, Unicode or HTML unit renderers.
