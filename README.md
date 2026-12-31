@@ -292,7 +292,7 @@ that these records, `pyproject.toml`, the workflow pins and
 asciiunits-py revision from `ci/native-source.json` rather than copying the
 SHA.
 
-`pyproject.toml` pins exact sibling versions: `asciiunits==0.1.4` and
+`pyproject.toml` pins exact sibling versions: `asciiunits==0.1.5` and
 `unitsdb-locale==0.1.6`. The exact pins keep the installed sibling runtime
 in step with the provenance record, so a sibling patch requires a
 coordinated unitsml-py release. A compatible-range policy (for example
@@ -303,7 +303,7 @@ decision and is not changed here.
 The installed-wheel tests also assert that the distribution metadata
 carries these exact pins and that the installed `asciiunits` build receipt
 records the artifact it embeds (`unitsml/asciiunits` source
-`fda74f6562ff5300fcff45fbb5f45637a999b31a`, checksum
-`sha256:0c9e939cb83b15f44654c603e05f0faefb547d32bfd73f9151b46f8dabf80aaf`).
+`b0169df4c952bc2a266006b6f60916b2bd7ae08d`, checksum
+`sha256:8797b849fdd26f9cc2ebb58cf9354049b996ea017e8d941532b8fc2a83275769`).
 That receipt describes the build pinned by the sibling; it is not a claim
 about the current head of the `unitsml/asciiunits` repository.
