@@ -1,6 +1,6 @@
 [package]
 name = "unitsml"
-version = "0.1.7"
+version = "0.1.8"
 edition = "2021"
 description = "Python (PyO3) runtime for UnitsML"
 license = "BSD-2-Clause"
@@ -22,7 +22,7 @@ pyo3 = { version = "0.30", features = ["extension-module", "abi3-py39"] }
 # The extension uses the quantity algebra, the JSON wire ABI and (by default)
 # the renderers; the localization feature would pull unitsdb-locale and its
 # embedded corpus into the build.
-unitsml-rs = { version = "=0.1.3", default-features = false }
+unitsml-rs = { version = "=0.1.4", default-features = false }
 serde_json = "1"
 
 [profile.release]

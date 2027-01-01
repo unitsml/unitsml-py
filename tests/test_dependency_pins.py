@@ -30,7 +30,7 @@ class InstalledDependencyPinTests(unittest.TestCase):
     def test_unitsml_native_build(self):
         info = json.loads(files("unitsml").joinpath("provenance.json").read_bytes())
         self.assertEqual(info["binding"], "pyo3")
-        self.assertEqual(info["native_source_commit"], "22a8cc91513f986d06fd8fd82c492084e78c6c78")
+        self.assertEqual(info["native_source_commit"], "a359149dd8ceb41a1c3afdeb0fc6a3364ba89b1f")
         self.assertEqual(info["unitsdb_rs_commit"], "eddb060ad68cf6c8e9b60661b82e9add8d3ecf0b")
         self.assertEqual(unitsml_native.abi_version(), 1)
 
