@@ -97,7 +97,8 @@ decimals, optional `direction`/`input` evaluation), `resolve_initial_unit`
 `to_ucum(expression)` encodes an AsciiUnits unit expression as its UCUM code
 string (`to_ucum("kg*m/s^2") == "kg.m.s-2"`), and `from_ucum(code)` decodes a
 UCUM code into the native parsed result mapping (`{"terms": [...]}`), resolved
-against the installed UnitsDB data. UCUM refusals (a unit, prefix or exponent
+against the installed UnitsDB data; `from_ucum` reuses the UCUM symbol tables
+loaded once per process. UCUM refusals (a unit, prefix or exponent
 without a UCUM spelling, an unknown UCUM atom, or an empty or malformed code)
 raise `UcumError`, an `EvaluationError` subclass with code `ucum_error`.
 
