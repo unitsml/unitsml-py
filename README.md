@@ -249,10 +249,11 @@ python scripts/benchmark_unitsml.py [rounds]
 ```
 
 The rows cover what the benchmark measures: process and import start-up,
-`asciiunits.parse`, canonical, equivalence and logarithmic conversions
+`asciiunits.parse`, LaTeX, UnitsML XML, MathML, AsciiMath, HTML and Unicode
+rendering, canonical, equivalence and logarithmic conversions
 (logarithmic levels in both the expression and the structural-term form),
 `to_ucum`/`from_ucum`, and `unitsml.localization` display names, formatting
-and expression formatting. There is no renderer row in the benchmark. Each
+and expression formatting. Each
 row prints current and peak RSS; the localization rows include the loaded
 conformance corpus.
 

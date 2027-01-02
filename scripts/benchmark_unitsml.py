@@ -11,8 +11,8 @@ measured with; compare numbers within one environment only.
 
 The localization rows need the unitsdb-locale conformance corpus: pass
 ``--locale-corpus PATH`` or set ``UNITSDB_LOCALE_CORPUS``.  Without it the
-localization rows are skipped.  The benchmark has no renderer row (see the
-support matrix in README.md).
+localization rows are skipped.  Renderer rows cover LaTeX, UnitsML XML,
+MathML, AsciiMath, HTML and Unicode over the parse corpus.
 
 The script uses only the standard library and the installed wheel.  The
 ``benchmarks`` workflow runs it nightly (informational, never a gate) and
@@ -400,8 +400,36 @@ def main(argv=None):
         for code in FROM_UCUM_CORPUS:
             unitsml.from_ucum(code)
 
+    def render_round(renderer):
+        for text in PARSE_CORPUS:
+            renderer(text)
+
+    def render_latex_round():
+        render_round(unitsml.to_latex)
+
+    def render_xml_round():
+        render_round(unitsml.to_xml)
+
+    def render_mathml_round():
+        render_round(unitsml.to_mathml)
+
+    def render_asciimath_round():
+        render_round(unitsml.to_asciimath)
+
+    def render_html_round():
+        render_round(unitsml.to_html)
+
+    def render_unicode_round():
+        render_round(unitsml.to_unicode)
+
     rows = [
         ("parse", len(PARSE_CORPUS), parse_round),
+        ("render LaTeX", len(PARSE_CORPUS), render_latex_round),
+        ("render UnitsML XML", len(PARSE_CORPUS), render_xml_round),
+        ("render MathML", len(PARSE_CORPUS), render_mathml_round),
+        ("render AsciiMath", len(PARSE_CORPUS), render_asciimath_round),
+        ("render HTML", len(PARSE_CORPUS), render_html_round),
+        ("render Unicode", len(PARSE_CORPUS), render_unicode_round),
         ("convert (canonical)", len(CONVERSIONS), convert_round),
         ("convert (equivalence)", len(EQUIVALENCES), equivalence_round),
         ("convert (logarithmic)", len(LOGARITHMIC), logarithmic_round),
