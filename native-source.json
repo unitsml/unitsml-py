@@ -2,7 +2,7 @@
   "canonical_manifest": "ci/native-source.json",
   "binding": "pyo3",
   "native_repository": "unitsml/unitsml-rs",
-  "native_source_commit": "7ef6d936126d6426442b65919b17d31b707fb7bd",
+  "native_source_commit": "fe53ffa11795c8dc8c72c7a0fcbcc909d6078b2f",
   "unitsdb_rs_repository": "unitsml/unitsdb-rs",
   "unitsdb_rs_commit": "53fc9c5311d51583eb597273d498d9e55cc01ab7",
   "asciiunits_repository": "unitsml/asciiunits-py",

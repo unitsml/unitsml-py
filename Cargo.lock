@@ -436,7 +436,7 @@ dependencies = [
 
 [[package]]
 name = "unitsml"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "pyo3",
  "serde_json",
@@ -445,9 +445,9 @@ dependencies = [
 
 [[package]]
 name = "unitsml-rs"
-version = "0.1.6"
+version = "0.1.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9850aff0302151ec5de855ae7291869064feaf09ac8d45b902f9209620cb7ed2"
+checksum = "0dae21bd79af3c0714bf5214644ac4c7d13d5a903320618db3601df51da3e1d6"
 dependencies = [
  "mml-rs",
  "num-bigint",
