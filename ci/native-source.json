@@ -8,14 +8,14 @@
     "binding": "maturin",
     "repository": "unitsml/unitsml-rs",
     "local": "workspace/units-native/unitsml-rs",
-    "revision": "7ef6d936126d6426442b65919b17d31b707fb7bd",
+    "revision": "fe53ffa11795c8dc8c72c7a0fcbcc909d6078b2f",
     "public": true,
     "deps": {
       "unitsdb_rs": {
         "repository": "unitsml/unitsdb-rs",
         "revision": "53fc9c5311d51583eb597273d498d9e55cc01ab7",
         "public": true,
-        "note": "Crates.io dependency of unitsml-rs 0.1.6 (unitsdb-rs =0.1.4); bundles the UnitsDB v2.2.14 projection (schema 2.3.0) produced by unitsml/unitsdb-ts at commit a1d85d528a118fbafe18efc2613e07f93109804b"
+        "note": "Crates.io dependency of unitsml-rs 0.1.7 (unitsdb-rs =0.1.4); bundles the UnitsDB v2.2.14 projection (schema 2.3.0) produced by unitsml/unitsdb-ts at commit a1d85d528a118fbafe18efc2613e07f93109804b"
       },
       "asciiunits": {
         "repository": "unitsml/asciiunits-py",
